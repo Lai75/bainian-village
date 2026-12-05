@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>拜年串门 · 2027</title>
+<style>
+:root{--red:#c8102e;--deep:#6d000e;--gold:#ffd36b;--gold2:#f5b700;--paper:#fff7e6;--ink:#3a0a10}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;background:#7a0010 radial-gradient(circle at 50% 0%,#d61f3a,#7a0010 70%) fixed;color:var(--paper);min-height:100vh;display:flex;justify-content:center}
+.app{width:100%;max-width:480px;min-height:100vh;padding:0 16px max(20px,env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:8px;padding:max(14px,env(safe-area-inset-top)) 0 6px}
+.top h1{flex:1;font-size:20px;color:var(--gold);letter-spacing:3px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{width:42px;height:42px;flex:none;border-radius:12px;border:1.5px solid rgba(255,211,107,.6);background:rgba(0,0,0,.18);color:var(--gold);font-size:19px;cursor:pointer}
+.iconbtn.ghost{visibility:hidden}
+.fu{font-size:13px;color:var(--gold);text-align:center;margin-bottom:10px;opacity:.9}
+.fu b{color:#fff;font-size:15px}
+
+/* 场景 */
+.scene{position:relative;width:100%;aspect-ratio:4/3.4;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.4);border:3px solid var(--gold);background:#ffd9a0}
+svg.house{position:absolute;inset:0;width:100%;height:100%}
+.lantern{transform-box:fill-box;transform-origin:50% 0;animation:swing 3s ease-in-out infinite}
+.lantern.b{animation-delay:-1.5s}
+@keyframes swing{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.fig{position:absolute;bottom:3%;width:27%;z-index:2;transition:left 1.4s ease-in-out}
+.fig svg{width:100%;height:auto;display:block;overflow:visible}
+.fig.host{left:60%;cursor:pointer}
+.scene.solo .fig.host{left:36.5%}
+.fig.guest{left:-32%}
+.fig.guest.in{left:14%}
+.fig.walk svg{animation:walk .35s ease-in-out infinite}
+@keyframes walk{0%,100%{transform:translateY(0)}50%{transform:translateY(-5%)}}
+.upper{transform-box:view-box;transform-origin:60px 150px}
+.fig[data-pose=bai] .upper{animation:bow 1s ease-in-out}
+@keyframes bow{0%,100%{transform:rotate(0)}30%,65%{transform:rotate(13deg) translateY(4px)}}
+.arm-bai,.arm-wave{display:none}
+.fig[data-pose=bai] .arm-idle{display:none}
+.fig[data-pose=bai] .arm-bai{display:inline}
+.fig[data-pose=wave] .arm-r{display:none}
+.fig[data-pose=wave] .arm-wave{display:inline;transform-box:view-box;transform-origin:82px 106px;animation:wave .3s ease-in-out infinite alternate}
+@keyframes wave{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
+.fig[data-pose=happy] svg{animation:hop .3s ease-out 2}
+@keyframes hop{50%{transform:translateY(-10%)}}
+.bubble{position:absolute;bottom:56%;max-width:52%;background:#fff;color:var(--ink);padding:8px 12px;border-radius:14px;font-size:14px;font-weight:600;line-height:1.4;box-shadow:0 4px 10px rgba(0,0,0,.25);z-index:4;animation:pop .3s cubic-bezier(.2,1.6,.4,1)}
+.bubble.l{left:3%}.bubble.r{right:3%}
+.bubble::after{content:"";position:absolute;bottom:-8px;border:8px solid transparent;border-top-color:#fff;border-bottom:0}
+.bubble.l::after{left:34px}.bubble.r::after{right:34px}
+@keyframes pop{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+.fly{position:absolute;font-size:30px;z-index:5;pointer-events:none;transition:left .9s cubic-bezier(.3,.8,.4,1),top .9s cubic-bezier(.3,.8,.4,1),transform .9s;transform:translate(-50%,-50%)}
+.spark{position:absolute;pointer-events:none;font-size:20px;z-index:5;animation:spark .9s ease-out forwards}
+@keyframes spark{from{opacity:1;transform:translate(-50%,-50%)}to{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r))}}
+.cracker{position:absolute;left:50%;top:40%;font-size:44px;z-index:5;transform:translate(-50%,-50%);animation:shake .1s linear infinite}
+@keyframes shake{0%,100%{transform:translate(-50%,-50%) rotate(-10deg)}50%{transform:translate(-50%,-50%) rotate(10deg)}}
+
+/* 拜年街 */
+.fig.face-l .flip{transform:scaleX(-1)}
+.stage{position:relative;width:100%;aspect-ratio:1/0.95;max-height:calc(100vh - 190px);max-height:calc(100dvh - 190px);min-height:300px;overflow:hidden;border-radius:18px;border:3px solid var(--gold);background:linear-gradient(#ffe2b0 0%,#ffc58f 55%,#ff9f7a 100%);touch-action:none;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.4);-webkit-user-select:none;user-select:none}
+.far,.world{position:absolute;left:0;top:0;height:460px;transform-origin:0 0;will-change:transform}
+.world .fig{width:84px;bottom:auto;transition:none}
+.world .fig.me{width:96px;z-index:6}
+.world .fig.walker{z-index:4}
+.world .fig.shost{z-index:3}
+.road{position:absolute;left:0;top:380px;height:80px;background:repeating-linear-gradient(90deg,#c49a6c 0 58px,#b88c5e 58px 60px);border-top:12px solid #e3c08f}
+.bld{position:absolute;top:181px;height:255px}
+.bld svg.house{position:absolute;inset:0;width:100%;height:100%}
+.sbubble{position:absolute;bottom:102%;left:50%;transform:translateX(-50%);background:#fff;color:var(--ink);padding:5px 10px;border-radius:12px;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.25);z-index:8;animation:popc .3s cubic-bezier(.2,1.6,.4,1)}
+.sbubble::after{content:"";position:absolute;bottom:-6px;left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
+@keyframes popc{from{opacity:0;transform:translateX(-50%) scale(.5)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+.promptbar{height:58px;display:flex;align-items:center;justify-content:center;margin-top:10px}
+.prompt{white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.35);animation:pop .25s;padding:12px 22px;flex:none}
+.idle-tip{font-size:13px;color:var(--gold);opacity:.8}
+.marker{position:absolute;top:410px;font-size:18px;transform:translateX(-50%);animation:mk .6s forwards;pointer-events:none;z-index:5}
+@keyframes mk{to{opacity:0;transform:translate(-50%,-20px)}}
+.lion{position:absolute;font-size:64px;line-height:1;z-index:2}
+.lion.dance{animation:lion .25s ease-in-out infinite alternate}
+@keyframes lion{from{transform:translateY(0) rotate(-10deg)}to{transform:translateY(-26px) rotate(10deg)}}
+.tree.shake{animation:hbshake .1s linear 8}
+.hint2{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.45);color:#fff;font-size:13px;padding:6px 12px;border-radius:14px;z-index:9;white-space:nowrap;pointer-events:none;transition:opacity .5s}
+.subhint{font-size:12px;color:var(--gold);opacity:.75;text-align:center;margin-top:8px}
+.tube{position:relative;width:110px;height:190px;margin:14px auto 8px;cursor:pointer}
+.sticks{position:absolute;left:16px;right:16px;top:14px;height:90px;display:flex;justify-content:space-around;align-items:flex-end}
+.sticks i{width:9px;height:80px;background:linear-gradient(#f0cf8a,#b8873a);border-radius:4px 4px 0 0}
+.sticks i:nth-child(2){height:90px}.sticks i:nth-child(4){height:72px}
+.tube-body{position:absolute;bottom:0;left:0;right:0;height:120px;background:linear-gradient(90deg,#7a0010,#c8102e 40%,#7a0010);border:3px solid var(--gold);border-radius:10px 10px 18px 18px;display:flex;align-items:center;justify-content:center;font-size:44px;color:var(--gold);font-weight:900}
+.tube.shake{animation:hbshake .13s linear 8}
+.paper{margin:12px 0 4px;padding:18px 14px;border:3px double var(--red);border-radius:10px;background:#fffdf5;text-align:center;animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
+.paper .lvl{display:inline-block;margin:6px 0;padding:3px 14px;background:var(--red);color:var(--gold);border-radius:20px;font-weight:700}
+.paper .t{font-size:28px;font-weight:900;letter-spacing:3px;margin:4px 0 8px}
+
+/* 按钮和卡片 */
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.btn{padding:13px 10px;border-radius:14px;border:2px solid var(--gold);background:rgba(0,0,0,.2);color:var(--gold);font-size:15px;font-weight:700;font-family:inherit;cursor:pointer}
+.btn.gold{background:linear-gradient(var(--gold),var(--gold2));color:var(--deep);border-color:#fff3c4}
+.btn.wide{grid-column:1/-1}
+.btn:active{transform:scale(.97)}
+.card{background:var(--paper);color:var(--ink);border-radius:16px;padding:14px;margin-top:14px;border:2px solid var(--gold)}
+.card h3{font-size:15px;margin-bottom:8px;color:var(--red)}
+.msg{display:flex;gap:8px;padding:7px 0;border-top:1px dashed #e8c99a;font-size:14px;line-height:1.5}
+.msg:first-of-type{border-top:0}
+.msg b{color:var(--red);white-space:nowrap}
+.empty{font-size:14px;opacity:.6}
+.note{font-size:12px;opacity:.6;margin-top:8px;line-height:1.5}
+.street{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.home-card{background:var(--paper);border-radius:14px;overflow:hidden;border:2px solid var(--gold);cursor:pointer;color:var(--ink);text-align:center}
+.home-card .mini{position:relative;aspect-ratio:4/3.4}
+.home-card .mini .fig{width:30%;left:58%;transition:none;cursor:pointer}
+.home-card p{padding:8px 6px;font-weight:700;font-size:14px}
+.home-card small{display:block;font-weight:400;font-size:12px;opacity:.6}
+.section-title{color:var(--gold);font-size:14px;margin:18px 0 8px;letter-spacing:1px}
+
+/* 弹窗 */
+.modal{position:fixed;inset:0;background:rgba(40,0,6,.72);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.modal.center{align-items:center;padding:16px}
+.sheet{position:relative;width:100%;max-width:480px;background:var(--paper);color:var(--ink);border-radius:22px 22px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom));max-height:94vh;overflow:auto;animation:up .3s ease-out}
+.modal.center .sheet{border-radius:22px;max-width:400px}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h2{font-size:18px;color:var(--red);text-align:center;margin-bottom:8px}
+.close{position:absolute;top:8px;right:12px;background:none;border:none;font-size:28px;color:var(--deep);cursor:pointer}
+.preview{width:130px;margin:0 auto}
+.preview .fig{position:relative;left:auto;bottom:auto;width:100%;transition:none}
+.opt-row{margin:10px 0}
+.opt-row label{font-size:13px;font-weight:700;color:var(--red);display:block;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:7px 12px;border-radius:20px;border:2px solid #e8c99a;background:#fff;font-size:14px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.chip.on{border-color:var(--red);background:#ffe9e3;font-weight:700}
+.chip.dot{width:34px;height:34px;padding:0;border-radius:50%}
+.chip.dot.on{box-shadow:0 0 0 3px #fff inset}
+.field{width:100%;padding:10px 12px;border-radius:12px;border:2px solid #e8c99a;font-size:15px;font-family:inherit;background:#fff;color:var(--ink)}
+textarea.field{min-height:80px;resize:none}
+.row{display:flex;gap:10px;margin-top:14px}
+.row .btn{flex:1;color:var(--deep);border-color:var(--red);background:#fff}
+.row .btn.gold{background:linear-gradient(var(--gold),var(--gold2));border-color:var(--gold2)}
+.choice{display:block;width:100%;text-align:left;margin-top:10px;color:var(--deep)!important;background:#fff!important;border-color:#e8c99a!important}
+.q{font-size:17px;font-weight:700;text-align:center;margin:6px 0 4px;line-height:1.5}
+.hb{width:190px;height:250px;margin:14px auto;border-radius:16px;background:linear-gradient(#e0182f,#a50c1e);position:relative;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:var(--gold);border:3px solid var(--gold)}
+.hb .seal{width:76px;height:76px;border-radius:50%;background:radial-gradient(#ffe39a,#e8a800);color:var(--red);font-size:40px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 #a07000}
+.hb.shaking{animation:hbshake .1s linear 6}
+@keyframes hbshake{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.hb .res{font-size:30px;font-weight:900;color:#fff;text-align:center;line-height:1.3}
+.hb .res small{display:block;font-size:14px;color:var(--gold);font-weight:400}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;z-index:30;animation:pop .25s}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <button class="iconbtn" id="leftBtn"></button>
+    <h1 id="title">拜年串门</h1>
+    <button class="iconbtn" id="rightBtn"></button>
+  </div>
+  <div class="fu">我的福气 <b id="fuNum">0</b></div>
+  <div id="view"></div>
+</div>
+
+<!-- 造型 -->
+<div class="modal" id="editorModal" hidden>
+  <div class="sheet">
+    <button class="close" id="editorClose" data-close>×</button>
+    <h2 id="editorTitle">换造型</h2>
+    <div class="preview" id="preview"></div>
+    <input class="field" id="nameInput" maxlength="10" placeholder="你的名字（最多 10 个字）">
+    <div id="optRows"></div>
+    <div class="row">
+      <button class="btn" id="randomBtn">🎲 随机一套</button>
+      <button class="btn gold" id="saveBtn">完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- 分享 -->
+<div class="modal center" id="shareModal" hidden>
+  <div class="sheet">
+    <button class="close" data-close>×</button>
+    <h2>叫朋友来拜年</h2>
+    <p class="note" style="opacity:.8;margin:0 0 10px">把链接发给朋友，他们打开就会来到你家门口。</p>
+    <input class="field" id="shareLink" readonly>
+    <div class="row">
+      <button class="btn" id="copyBtn">复制链接</button>
+      <button class="btn gold" id="nativeShare">分享</button>
+    </div>
+  </div>
+</div>
+
+<!-- 问答 -->
+<div class="modal center" id="qModal" hidden>
+  <div class="sheet">
+    <h2 id="qWho"></h2>
+    <div class="q" id="qText"></div>
+    <div id="qOpts"></div>
+  </div>
+</div>
+
+<!-- 求签 -->
+<div class="modal center" id="qianModal" hidden>
+  <div class="sheet">
+    <button class="close" data-close>×</button>
+    <h2>庙口求签</h2>
+    <div id="qianDraw">
+      <div class="tube" id="tube"><div class="sticks"><i></i><i></i><i></i><i></i><i></i></div><div class="tube-body">签</div></div>
+      <p class="note" style="text-align:center">点签筒摇一摇</p>
+    </div>
+    <div id="qianRes" hidden></div>
+  </div>
+</div>
+
+<!-- 红包 -->
+<div class="modal center" id="hbModal" hidden>
+  <div class="sheet">
+    <button class="close" data-close>×</button>
+    <h2 id="hbTitle">收到红包！</h2>
+    <div class="hb" id="hb"><div class="seal">開</div><div>点开看看</div></div>
+  </div>
+</div>
+
+<!-- 留言 -->
+<div class="modal" id="msgModal" hidden>
+  <div class="sheet">
+    <button class="close" data-close>×</button>
+    <h2 id="msgTitle">写祝福</h2>
+    <div class="chips" id="msgChips" style="margin-bottom:10px"></div>
+    <textarea class="field" id="msgInput" maxlength="60" placeholder="写一句祝福（最多 60 字）"></textarea>
+    <div class="row"><button class="btn gold" id="msgSend">送出祝福</button></div>
+  </div>
+</div>
+
+<script>
+// ================= 工具 =================
+const $ = s => document.querySelector(s);
+const rand = a => a[Math.floor(Math.random() * a.length)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const rid = () => Math.random().toString(36).slice(2, 10);
+const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const dec = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
+function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 1800); }
+
+// ================= 声音 =================
+let ac;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+function ding() {
+  const c = audio(), t = c.currentTime;
+  [[660, .5], [990, .25], [1650, .12]].forEach(([f, v]) => {
+    const o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = f * (0.97 + Math.random() * 0.06);
+    g.gain.setValueAtTime(v * 0.4, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.75);
+  });
+}
+function bang(n = 14) {
+  const c = audio();
+  for (let i = 0; i < n; i++) {
+    const t = c.currentTime + i * 0.07 + Math.random() * 0.04, len = 0.07;
+    const buf = c.createBuffer(1, Math.floor(c.sampleRate * len), c.sampleRate), d = buf.getChannelData(0);
+    for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / d.length, 3);
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; g.gain.value = .7;
+    s.connect(g).connect(c.destination); s.start(t);
+  }
+}
+const buzz = p => navigator.vibrate && navigator.vibrate(p);
+
+// ================= 人物 =================
+const OPT = {
+  skin: ['#ffe0c4', '#f6c9a0', '#e0a878', '#b07a4f'],
+  hair: [['short', '短发'], ['buns', '丸子头'], ['long', '长发'], ['cap', '瓜皮帽']],
+  hairColor: ['#2b1d16', '#6b3f24', '#c08a2a', '#9a1b2a', '#d8d8d8'],
+  eyes: [['dot', '豆豆眼'], ['happy', '笑眯眯'], ['big', '大眼睛']],
+  mouth: [['smile', '微笑'], ['open', '哈哈'], ['cat', '猫猫嘴']],
+  outfit: ['#c8102e', '#e8b33b', '#1f7a6d', '#e86a92', '#2f5fb3', '#7b3fa0'],
+  acc: [['none', '无'], ['shades', '墨镜'], ['flower', '小花']]
+};
+const ROWS = [['skin', '脸色', 1], ['hair', '发型', 0], ['hairColor', '发色', 1], ['eyes', '眼睛', 0], ['mouth', '嘴巴', 0], ['outfit', '衣服', 1], ['acc', '配件', 0]];
+const val = (k, x) => Array.isArray(x) ? x[0] : x;
+function randomAvatar() { const a = {}; for (const [k] of ROWS) a[k] = val(k, rand(OPT[k])); return a; }
+
+function avatarSVG(a) {
+  const s = a.skin, h = a.hairColor, o = a.outfit;
+  let back = '', front = '';
+  if (a.hair === 'long') {
+    back = `<path d="M22,60 Q18,122 34,130 L86,130 Q102,122 98,60 Z" fill="${h}"/>`;
+    front = `<path d="M23,64 Q22,22 60,22 Q98,22 97,64 Q88,44 68,40 Q60,54 40,50 Q30,52 23,64Z" fill="${h}"/>`;
+  } else if (a.hair === 'short') {
+    front = `<path d="M23,66 Q20,22 60,22 Q100,22 97,66 Q92,46 80,42 Q70,52 56,44 Q44,52 34,44 Q26,52 23,66Z" fill="${h}"/>`;
+  } else if (a.hair === 'buns') {
+    back = `<circle cx="30" cy="30" r="13" fill="${h}"/><circle cx="90" cy="30" r="13" fill="${h}"/>`;
+    front = `<path d="M23,62 Q24,22 60,22 Q96,22 97,62 Q80,40 60,42 Q40,40 23,62Z" fill="${h}"/><circle cx="39" cy="34" r="4" fill="#e0182f"/><circle cx="81" cy="34" r="4" fill="#e0182f"/>`;
+  } else if (a.hair === 'cap') {
+    front = `<path d="M26,62 Q24,50 30,46 L90,46 Q96,50 94,62 Q80,54 60,54 Q40,54 26,62Z" fill="${h}"/><path d="M25,52 Q25,18 60,18 Q95,18 95,52 Z" fill="#7a0010"/><rect x="23" y="48" width="74" height="7" rx="3" fill="#3a0a10"/><circle cx="60" cy="16" r="5" fill="#e0182f"/>`;
+  }
+  const eyes = {
+    dot: `<circle cx="47" cy="66" r="4" fill="#2b1d16"/><circle cx="73" cy="66" r="4" fill="#2b1d16"/>`,
+    happy: `<path d="M41,68 Q47,60 53,68 M67,68 Q73,60 79,68" stroke="#2b1d16" stroke-width="3.5" fill="none" stroke-linecap="round"/>`,
+    big: `<circle cx="47" cy="66" r="6.5" fill="#2b1d16"/><circle cx="73" cy="66" r="6.5" fill="#2b1d16"/><circle cx="49" cy="63.5" r="2.2" fill="#fff"/><circle cx="75" cy="63.5" r="2.2" fill="#fff"/>`
+  }[a.eyes];
+  const mouth = {
+    smile: `<path d="M52,82 Q60,89 68,82" stroke="#7a0010" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+    open: `<path d="M52,80 Q60,95 68,80 Z" fill="#a3122a"/>`,
+    cat: `<path d="M51,81 Q55.5,86 60,81 Q64.5,86 69,81" stroke="#7a0010" stroke-width="3" fill="none" stroke-linecap="round"/>`
+  }[a.mouth];
+  const acc = {
+    none: '',
+    shades: `<rect x="36" y="59" width="21" height="13" rx="4" fill="#111"/><rect x="63" y="59" width="21" height="13" rx="4" fill="#111"/><path d="M57,64 L63,64" stroke="#111" stroke-width="3"/><path d="M40,62 L46,62" stroke="#666" stroke-width="2"/>`,
+    flower: `<g transform="translate(86 30)">${[0, 72, 144, 216, 288].map(r => `<circle cx="0" cy="-7" r="6" fill="#ff8fb1" transform="rotate(${r})"/>`).join('')}<circle r="4.5" fill="#ffd36b"/></g>`
+  }[a.acc];
+  const arm = (d, hx, hy, cls) => `<g class="${cls}"><path d="${d}" stroke="${o}" stroke-width="12" stroke-linecap="round" fill="none"/><circle cx="${hx}" cy="${hy}" r="6.5" fill="${s}"/></g>`;
+  return `<svg viewBox="0 0 120 178" aria-hidden="true">
+  <ellipse cx="60" cy="172" rx="34" ry="6" fill="rgba(0,0,0,.2)"/>
+  <rect x="44" y="146" width="11" height="20" fill="#3a0a10"/><rect x="65" y="146" width="11" height="20" fill="#3a0a10"/>
+  <ellipse cx="49.5" cy="167" rx="8" ry="4.5" fill="#1a0508"/><ellipse cx="70.5" cy="167" rx="8" ry="4.5" fill="#1a0508"/>
+  <g class="upper">
+    ${back}
+    <path d="M34,100 Q60,90 86,100 L94,150 Q60,158 26,150 Z" fill="${o}"/>
+    <path d="M28,146 Q60,154 92,146" stroke="#ffd36b" stroke-width="3" fill="none"/>
+    <path d="M50,97 L60,108 L70,97" fill="none" stroke="#ffd36b" stroke-width="3"/>
+    <circle cx="60" cy="118" r="2.6" fill="#ffd36b"/><circle cx="60" cy="129" r="2.6" fill="#ffd36b"/><circle cx="60" cy="140" r="2.6" fill="#ffd36b"/>
+    <g class="arm-idle">${arm('M38,106 Q28,122 28,138', 28, 140, 'arm-l')}${arm('M82,106 Q92,122 92,138', 92, 140, 'arm-r')}</g>
+    <g class="arm-bai"><path d="M38,106 Q40,126 56,122" stroke="${o}" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M82,106 Q80,126 64,122" stroke="${o}" stroke-width="12" stroke-linecap="round" fill="none"/><circle cx="60" cy="119" r="9" fill="${s}"/><path d="M55,115 L65,115" stroke="rgba(0,0,0,.15)" stroke-width="2"/></g>
+    ${arm('M82,106 Q96,96 100,80', 100, 76, 'arm-wave')}
+    <circle cx="60" cy="62" r="37" fill="${s}"/>
+    <ellipse cx="38" cy="78" rx="7" ry="4.5" fill="#ff7a8a" opacity=".5"/><ellipse cx="82" cy="78" rx="7" ry="4.5" fill="#ff7a8a" opacity=".5"/>
+    ${eyes}${mouth}${front}${acc}
+  </g></svg>`;
+}
+const figHTML = (a, cls, attrs = '') => `<div class="fig ${cls}" data-pose="idle" ${attrs}><div class="flip">${avatarSVG(a)}</div></div>`;
+
+// ================= 房子 =================
+let gid = 0;
+function houseSVG(h, bare) {
+  const id = 'sky' + (++gid);
+  const [c1, c2] = h.couplet;
+  const vert = (t, x) => [...t].map((ch, i) => `<text x="${x}" y="${174 + i * 24}" font-size="17" fill="#ffd36b" text-anchor="middle" font-weight="700">${esc(ch)}</text>`).join('');
+  const lantern = (x, b) => `<g class="lantern ${b}"><line x1="${x}" y1="112" x2="${x}" y2="121" stroke="#3a0a10" stroke-width="2"/><rect x="${x - 8}" y="119" width="16" height="5" fill="#e8b33b"/><ellipse cx="${x}" cy="141" rx="17" ry="20" fill="#e0182f"/><path d="M${x},121 Q${x - 12},141 ${x},161 M${x},121 Q${x + 12},141 ${x},161" stroke="#a50c1e" fill="none"/><rect x="${x - 8}" y="158" width="16" height="5" fill="#e8b33b"/><line x1="${x}" y1="163" x2="${x}" y2="178" stroke="#e8b33b" stroke-width="3"/></g>`;
+  const tree = x => `<rect x="${x - 12}" y="250" width="24" height="22" rx="3" fill="#8a4b20"/><circle cx="${x}" cy="234" r="22" fill="#2f7a3a"/>${[[-10, -8], [8, -12], [0, 4], [12, 6], [-12, 8], [2, -18]].map(([dx, dy]) => `<circle cx="${x + dx}" cy="${234 + dy}" r="4.5" fill="#ff9a1a"/>`).join('')}`;
+  const win = x => `<rect x="${x}" y="160" width="62" height="62" fill="#7a3a1a" stroke="#e8b33b" stroke-width="3"/><path d="M${x + 21},160 V222 M${x + 41},160 V222 M${x},181 H${x + 62} M${x},201 H${x + 62}" stroke="#e8b33b" stroke-width="2"/>`;
+  const tiles = Array.from({ length: 13 }, (_, i) => { const x = 80 + i * 20; return `<line x1="${x}" y1="60" x2="${x + (x - 200) * .3}" y2="104" stroke="rgba(0,0,0,.22)" stroke-width="2"/>`; }).join('');
+  const plaque = h.plaque, fs = Math.min(16, 76 / [...plaque].length);
+  return `<svg class="house" viewBox="0 0 400 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  ${bare ? '' : `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2b0"/><stop offset="1" stop-color="#ff9f7a"/></linearGradient></defs>
+  <rect width="400" height="340" fill="url(#${id})"/>
+  <circle cx="352" cy="36" r="20" fill="#fff3c4" opacity=".8"/>
+  <rect x="0" y="268" width="400" height="72" fill="#c49a6c"/>
+  ${Array.from({ length: 9 }, (_, i) => `<line x1="${i * 50}" y1="268" x2="${i * 50 - 30}" y2="340" stroke="rgba(0,0,0,.1)" stroke-width="2"/>`).join('')}`}
+  <rect x="30" y="106" width="340" height="166" fill="${h.wall}"/>
+  ${win(48)}${win(290)}
+  <path d="M4,118 Q20,113 30,104 L70,58 L330,58 L370,104 Q380,113 396,118 Z" fill="${h.roof}"/>
+  ${tiles}
+  <rect x="62" y="50" width="276" height="11" rx="4" fill="${h.roof}" stroke="#e8b33b" stroke-width="2"/>
+  <rect x="26" y="104" width="348" height="8" fill="#e8b33b"/>
+  <rect x="146" y="146" width="108" height="126" fill="#3a0a10"/>
+  <rect x="151" y="151" width="48" height="121" fill="${h.door}"/><rect x="201" y="151" width="48" height="121" fill="${h.door}"/>
+  <circle cx="190" cy="222" r="4" fill="#e8b33b"/><circle cx="210" cy="222" r="4" fill="#e8b33b"/>
+  <g transform="translate(200 196) rotate(45)"><rect x="-17" y="-17" width="34" height="34" fill="#e0182f" stroke="#ffd36b" stroke-width="2"/></g>
+  <text x="200" y="204" font-size="22" fill="#ffd36b" text-anchor="middle" font-weight="900" transform="rotate(180 200 196)">福</text>
+  <rect x="156" y="117" width="88" height="25" rx="3" fill="#3a0a10" stroke="#e8b33b" stroke-width="2"/>
+  <text x="200" y="135" font-size="${fs}" fill="#ffd36b" text-anchor="middle" font-weight="700">${esc(plaque)}</text>
+  <rect x="121" y="152" width="22" height="104" fill="#d0142c"/>${vert(c1, 132)}
+  <rect x="257" y="152" width="22" height="104" fill="#d0142c"/>${vert(c2, 268)}
+  <rect x="136" y="270" width="128" height="8" fill="#9a7048"/>
+  ${tree(100)}${tree(300)}
+  ${lantern(100, '')}${lantern(300, 'b')}
+  </svg>`;
+}
+
+// ================= 内容 =================
+const COUPLETS = [['迎春接福', '万事如意'], ['岁岁平安', '年年有余'], ['天增岁月', '人添福寿'], ['财源广进', '生意兴隆'], ['学业进步', '前程似锦']];
+const NAMES = ['很会吃的年糕', '爱睡觉的汤圆', '暴富小橘子', '熬夜的饺子', '开心的麻花', '佛系的鱼丸'];
+const GREET = ['新年快乐！', '恭喜发财！', '身体健康！', '万事如意！', '年年有余！', '心想事成！', '大吉大利！'];
+const HB = [['福气', 88], ['暴富', 66], ['好运', 168], ['桃花', 52], ['健康', 100], ['学业', 99]];
+const FRIEND_LINES = ['谢谢你来拜年！', '新年快乐，恭喜发财！', '来来来，吃颗糖！', '今年也要一起加油！'];
+
+const NPCS = [
+  { id: 'waipo', name: '外婆', plaque: '外婆家', wall: '#f3dcb0', roof: '#7a1f1f', door: '#b3121f', couplet: ['福如东海', '寿比南山'],
+    avatar: { skin: '#f6c9a0', hair: 'buns', hairColor: '#d8d8d8', eyes: 'happy', mouth: 'smile', outfit: '#7b3fa0', acc: 'none' },
+    desc: '一定会给红包', hb: .7,
+    lines: ['乖孙来啦！快进来吃年糕！', '怎么又瘦了？多吃点！', '读书累不累？身体最重要。', '外婆给你包了红包～'] },
+  { id: 'ergu', name: '二姑', plaque: '二姑家', wall: '#f7e2c0', roof: '#8b1a1a', door: '#c0392b', couplet: ['岁岁平安', '年年有余'],
+    avatar: { skin: '#ffe0c4', hair: 'short', hairColor: '#5a1a1a', eyes: 'big', mouth: 'open', outfit: '#e86a92', acc: 'flower' },
+    desc: '小心，她会问问题', hb: .25,
+    lines: ['哎呀越来越好看了！', '吃多点肉干！', '你表哥今年升职了哦～'],
+    qs: [
+      { q: '哎呀长这么大了！有对象了没有？', opts: [['还没，在专心读书', '读书好！但也不要太挑哦～', 2], ['有啦有啦', '哦？几时带回来给二姑看看！', 1], ['二姑你吃橘子 🍊', '……好啦好啦不问了，哈哈！', 3]] },
+      { q: '几时毕业啊？出来要做什么工？', opts: [['明年，在找工了', '加油！二姑帮你问问朋友。', 2], ['还在想', '慢慢想，不要像你表哥换十份工。', 1], ['做网站，让大家线上拜年', '哇，那二姑以后不用出门了！', 3]] },
+      { q: '那……现在工资多少啊？', opts: [['够吃够用', '知足常乐，好！', 2], ['二姑你最近好像变年轻了', '真的吗？哈哈哈哈来多拿个红包！', 3], ['比表哥多一点', '……（二姑去厨房了）', 1]] }
+    ] },
+  { id: 'aming', name: '阿明', plaque: '阿明家', wall: '#eedcc0', roof: '#1f5a4a', door: '#1f7a6d', couplet: ['天增岁月', '人添福寿'],
+    avatar: { skin: '#e0a878', hair: 'short', hairColor: '#2b1d16', eyes: 'dot', mouth: 'open', outfit: '#2f5fb3', acc: 'shades' },
+    desc: '你的好兄弟', hb: .2,
+    lines: ['Huat ah！新年快乐！', '来来来，打牌三缺一！', '我妈煮了一大锅咖喱，吃了才走！', '今年 FYP 一起过关！'] },
+  { id: 'boss', name: '老板', plaque: '老板家', wall: '#f5e6c8', roof: '#6b4a00', door: '#8a5a00', couplet: ['财源广进', '生意兴隆'],
+    avatar: { skin: '#f6c9a0', hair: 'cap', hairColor: '#2b1d16', eyes: 'dot', mouth: 'smile', outfit: '#e8b33b', acc: 'none' },
+    desc: '红包很大，但要你开工', hb: .5,
+    lines: ['新年快乐！初八记得准时开工哦。', '今年业绩就靠你啦！', '红包拿去，别说老板小气～'] }
+];
+
+// ================= 状态 =================
+let me = store.get('me', null);
+let friends = store.get('friends', []);
+let msgs = store.get('msgs', {});
+let pendingFriend = null;
+const saveMe = () => store.set('me', me);
+function addFu(n) { if (!me) return; me.fu = (me.fu || 0) + n; saveMe(); $('#fuNum').textContent = me.fu.toLocaleString(); }
+const myHome = () => ({ id: me.id, plaque: me.name + '家', wall: '#f6dcae', roof: '#8b1a1a', door: '#b3121f', couplet: me.couplet, avatar: me.avatar });
+const friendHome = f => ({ id: f.id, name: f.n, plaque: f.n + '家', wall: '#f1d3a0', roof: '#8b1a1a', door: '#b3121f', couplet: f.c || COUPLETS[0], avatar: f.a, lines: FRIEND_LINES, hb: .3, desc: '你的朋友', friend: true });
+const shareLink = () => location.origin + location.pathname + '#home=' + enc({ id: me.id, n: me.name, a: me.avatar, c: me.couplet });
+
+// ================= 场景动作 =================
+function scene() { return $('#scene'); }
+function pose(fig, p, ms) { if (!fig) return; fig.dataset.pose = p; clearTimeout(fig._t); fig._t = setTimeout(() => fig.dataset.pose = 'idle', ms); }
+function say(side, text) {
+  const sc = scene(); if (!sc) return;
+  sc.querySelectorAll('.bubble.' + side).forEach(b => b.remove());
+  const b = document.createElement('div'); b.className = 'bubble ' + side; b.textContent = text;
+  sc.appendChild(b); setTimeout(() => b.remove(), 2800);
+}
+function center(fig) { const s = scene().getBoundingClientRect(), r = fig.getBoundingClientRect(); return [r.left + r.width / 2 - s.left, r.top + r.height * .55 - s.top]; }
+function sparks(x, y, n, chars, box) {
+  const sc = box || scene();
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('div'); el.className = 'spark'; el.textContent = rand(chars);
+    const a = Math.random() * Math.PI * 2, r = 60 + Math.random() * 120;
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    el.style.setProperty('--dx', Math.cos(a) * r + 'px'); el.style.setProperty('--dy', Math.sin(a) * r + 'px');
+    el.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg');
+    sc.appendChild(el); setTimeout(() => el.remove(), 950);
+  }
+}
+
+// ================= 页面 =================
+function setTop(title, left, right) {
+  stopLoop();
+  $('#title').textContent = title;
+  const L = $('#leftBtn'), R = $('#rightBtn');
+  L.textContent = left ? left[0] : ''; L.onclick = left ? left[1] : null; L.className = 'iconbtn' + (left ? '' : ' ghost'); L.setAttribute('aria-label', left ? left[2] : '');
+  R.textContent = right ? right[0] : ''; R.onclick = right ? right[1] : null; R.className = 'iconbtn' + (right ? '' : ' ghost'); R.setAttribute('aria-label', right ? right[2] : '');
+  $('#fuNum').textContent = (me.fu || 0).toLocaleString();
+  window.scrollTo(0, 0);
+}
+function wallHTML(list, emptyText) {
+  return list.length ? list.map(m => `<div class="msg"><b>${esc(m.from)}</b><span>${esc(m.text)}</span></div>`).join('') : `<p class="empty">${emptyText}</p>`;
+}
+
+function showHome() {
+  setTop('我的家', ['←', showStreet, '回到街上'], ['👗', () => openEditor(false), '换造型']);
+  lastVisited = me.id;
+  const h = myHome();
+  const wall = [{ from: '外婆', text: '乖孙新年快乐，记得回家吃饭！' }, { from: '阿明', text: 'Huat ah！今年一起发！' }, ...(msgs[me.id] || [])];
+  $('#view').innerHTML = `
+    <div class="scene solo" id="scene">${houseSVG(h)}${figHTML(me.avatar, 'host')}</div>
+    <div class="actions">
+      <button class="btn gold wide" id="shareBtn">📤 分享我家，叫朋友来拜年</button>
+      <button class="btn wide" id="goStreet">🏘️ 出门逛拜年街</button>
+    </div>
+    <div class="card"><h3>🧧 祝福墙</h3>${wallHTML(wall, '还没有人来拜年')}
+      <p class="note">Demo 说明：现在朋友的留言只存在他们自己的手机里。要让留言真的出现在你家，需要接上服务器（下一步可以做）。</p></div>`;
+  const host = $('#scene .host');
+  host.onclick = () => { pose(host, 'wave', 1400); say('r', rand(['欢迎来我家拜年！', '新年快乐！', '恭喜发财，红包拿来！'])); ding(); };
+  setTimeout(() => { pose(host, 'wave', 1400); say('r', `欢迎来到${me.name}家！`); }, 300);
+  $('#shareBtn').onclick = openShare;
+  $('#goStreet').onclick = showStreet;
+}
+
+// ================= 拜年街（可以走动） =================
+const WH = 460, SPEED = 230;
+const PASSERBY = ['新年快乐！', '恭喜发财！', 'Huat ah！', '吃饱没？', '红包拿来～', '身体健康！'];
+let street = null, px = 270, target = null, face = 1, camX = 0, scale = 1, raf = 0, lastT = 0, keyDir = 0, lastVisited = null, hinted = false;
+
+function templeSVG() {
+  return `<svg class="house" viewBox="0 0 240 255" aria-hidden="true">
+  <rect x="20" y="186" width="200" height="18" fill="#9a7048"/>
+  <rect x="54" y="100" width="132" height="86" fill="#7a1f1f" opacity=".3"/>
+  <rect x="40" y="92" width="14" height="96" fill="#c8102e"/><rect x="186" y="92" width="14" height="96" fill="#c8102e"/>
+  <path d="M0,100 Q30,94 50,72 L120,38 L190,72 Q210,94 240,100 Z" fill="#8b1a1a"/>
+  <rect x="18" y="92" width="204" height="8" fill="#e8b33b"/><circle cx="120" cy="36" r="7" fill="#e8b33b"/>
+  <rect x="78" y="106" width="84" height="22" rx="3" fill="#3a0a10" stroke="#e8b33b" stroke-width="2"/>
+  <text x="120" y="122" font-size="14" fill="#ffd36b" text-anchor="middle" font-weight="700">庙口求签</text>
+  ${[108, 114, 120, 126, 132].map((x, i) => `<rect x="${x - 2}" y="${134 + (i % 2) * 6}" width="4" height="20" fill="#d9a85a"/>`).join('')}
+  <rect x="104" y="150" width="32" height="36" rx="4" fill="#c8102e" stroke="#e8b33b" stroke-width="2"/>
+  <text x="120" y="174" font-size="15" fill="#ffd36b" text-anchor="middle" font-weight="900">签</text>
+  <rect x="64" y="166" width="22" height="20" rx="3" fill="#6b4a00"/><line x1="70" y1="166" x2="70" y2="146" stroke="#8a4b20" stroke-width="2"/><line x1="75" y1="166" x2="76" y2="144" stroke="#8a4b20" stroke-width="2"/><line x1="80" y1="166" x2="81" y2="147" stroke="#8a4b20" stroke-width="2"/>
+  </svg>`;
+}
+function stageSVG() {
+  return `<svg class="house" viewBox="0 0 220 255" aria-hidden="true">
+  <line x1="60" y1="70" x2="60" y2="176" stroke="#6b3f24" stroke-width="5"/><line x1="160" y1="70" x2="160" y2="176" stroke="#6b3f24" stroke-width="5"/>
+  <rect x="52" y="56" width="116" height="26" rx="4" fill="#3a0a10" stroke="#e8b33b" stroke-width="2"/>
+  <text x="110" y="75" font-size="15" fill="#ffd36b" text-anchor="middle" font-weight="700">舞狮台</text>
+  <rect x="10" y="176" width="200" height="28" fill="#c8102e" stroke="#e8b33b" stroke-width="3"/>
+  <circle cx="30" cy="160" r="16" fill="#c8102e" stroke="#e8b33b" stroke-width="3"/><circle cx="30" cy="160" r="9" fill="#f3d9a4"/>
+  </svg>`;
+}
+function treeSVG() {
+  const pk = [[60, 100], [90, 70], [130, 80], [150, 110], [100, 115], [70, 130], [125, 135]];
+  return `<svg class="house" viewBox="0 0 200 255" aria-hidden="true">
+  <rect x="88" y="110" width="24" height="94" fill="#8a4b20"/>
+  <circle cx="100" cy="92" r="58" fill="#2f7a3a"/><circle cx="58" cy="118" r="36" fill="#2f7a3a"/><circle cx="142" cy="118" r="36" fill="#2f7a3a"/>
+  ${pk.map(([x, y]) => `<line x1="${x}" y1="${y - 10}" x2="${x}" y2="${y}" stroke="#e8b33b" stroke-width="1.5"/><rect x="${x - 7}" y="${y}" width="14" height="19" rx="2" fill="#e0182f" stroke="#e8b33b"/><circle cx="${x}" cy="${y + 7}" r="2.5" fill="#ffd36b"/>`).join('')}
+  <rect x="60" y="172" width="80" height="22" rx="3" fill="#6b3f24" stroke="#e8b33b" stroke-width="2"/>
+  <text x="100" y="188" font-size="13" fill="#ffd36b" text-anchor="middle" font-weight="700">红包树</text>
+  </svg>`;
+}
+function ropeSVG(W) {
+  let d = 'M0,14', lan = '';
+  for (let x = 0; x < W; x += 220) {
+    d += ` Q${x + 110},54 ${x + 220},14`;
+    lan += `<g class="lantern ${(x / 220) % 2 ? 'b' : ''}"><rect x="${x + 105}" y="32" width="10" height="4" fill="#e8b33b"/><ellipse cx="${x + 110}" cy="48" rx="11" ry="13" fill="#e0182f"/><line x1="${x + 110}" y1="61" x2="${x + 110}" y2="72" stroke="#e8b33b" stroke-width="2"/></g>`;
+  }
+  return `<svg style="position:absolute;left:0;top:0" width="${W}" height="80" aria-hidden="true"><path d="${d}" stroke="#3a0a10" stroke-width="2" fill="none"/>${lan}</svg>`;
+}
+function hillsSVG(W) {
+  const w = Math.ceil(W * 0.5) + 900;
+  let d = 'M0,385 L0,300';
+  for (let x = 0; x <= w; x += 160) d += ` Q${x + 80},${225 + ((x / 160) % 3) * 25} ${x + 160},300`;
+  d += ` L${w + 160},385 Z`;
+  return `<svg width="${w + 160}" height="460" style="position:absolute;left:0;top:0" aria-hidden="true">
+  <circle cx="320" cy="100" r="42" fill="#fff3c4" opacity=".75"/>
+  <path d="${d}" fill="#e3876a" opacity=".5"/></svg>
+  ${[[120, 120], [600, 80], [1000, 140], [1500, 90], [1900, 130]].map(([x, y]) => `<div style="position:absolute;left:${x}px;top:${y}px;font-size:40px;opacity:.85">☁️</div>`).join('')}`;
+}
+
+function buildStreet() {
+  const z = [];
+  let x = 120;
+  const house = (h, kind) => { z.push({ kind, h, left: x, w: 300, x: x + 150 }); x += 420; };
+  // 舞狮台：人站在左边看，狮子在右边跳
+  const spot = (kind, w) => { z.push({ kind, left: x, w, x: kind === 'lion' ? x + 30 : x + w / 2 }); x += w + 120; };
+  house(myHome(), 'home');
+  spot('temple', 240);
+  house(NPCS[0], 'npc');
+  spot('lion', 220);
+  house(NPCS[1], 'npc');
+  spot('tree', 200);
+  house(NPCS[2], 'npc');
+  house(NPCS[3], 'npc');
+  friends.forEach(f => house(friendHome(f), 'friend'));
+  return { zones: z, W: x + 40 };
+}
+
+function showStreet() {
+  setTop('拜年街', ['👗', () => openEditor(false), '换造型'], ['📤', openShare, '分享我家']);
+  street = buildStreet();
+  const back = street.zones.find(z => z.h && z.h.id === lastVisited);
+  if (back) px = back.x;
+  const parts = street.zones.map((z, i) => {
+    let s = `<div class="bld ${z.kind === 'tree' ? 'tree' : ''}" id="z${i}" style="left:${z.left}px;width:${z.w}px">`;
+    if (z.h) s += houseSVG(z.h, true);
+    else if (z.kind === 'temple') s += templeSVG();
+    else if (z.kind === 'lion') s += stageSVG();
+    else if (z.kind === 'tree') s += treeSVG();
+    s += '</div>';
+    if (z.kind === 'npc' || z.kind === 'friend') s += figHTML(z.h.avatar, 'shost face-l', `id="host${i}" style="left:${z.x + 48}px;top:275px"`);
+    if (z.kind === 'lion') s += `<div class="lion" id="lion" style="left:${z.left + 105}px;top:262px">🦁</div>`;
+    return s;
+  }).join('');
+  const walkers = [0, 1, 2].map(i => ({ a: randomAvatar(), x: 300 + Math.random() * (street.W - 600), dir: Math.random() < .5 ? -1 : 1, sp: 30 + Math.random() * 25, said: 0 }));
+  $('#view').innerHTML = `
+    <div class="stage" id="stage">
+      <div class="far" id="far">${hillsSVG(street.W)}</div>
+      <div class="world" id="world" style="width:${street.W}px">
+        ${ropeSVG(street.W)}
+        <div class="road" style="width:${street.W}px"></div>
+        ${parts}
+        ${walkers.map((w, i) => figHTML(w.a, 'walker', `id="w${i}" style="top:300px;left:${w.x - 42}px"`)).join('')}
+        ${figHTML(me.avatar, 'me', `id="me" style="top:305px"`)}
+      </div>
+      <div class="hint2" id="hint2" ${hinted ? 'hidden' : ''}>👆 点哪里就走到哪里</div>
+    </div>
+    <div class="promptbar"><button class="btn gold prompt" id="prompt" hidden></button><span class="idle-tip" id="idleTip">走到门口就能进去拜年</span></div>
+    <p class="subhint">电脑上也可以用 ← → 键走路，空格键互动</p>`;
+  walkers.forEach((w, i) => w.el = $('#w' + i));
+  street.walkers = walkers;
+  street.zones.forEach((z, i) => z.host = $('#host' + i));
+  const stage = $('#stage');
+  fitStage();
+  shownZone = undefined;
+  stage.addEventListener('pointerdown', e => {
+    const r = stage.getBoundingClientRect();
+    target = Math.max(40, Math.min(street.W - 40, camX + (e.clientX - r.left) / scale));
+    const m = document.createElement('div'); m.className = 'marker'; m.textContent = '✨'; m.style.left = target + 'px';
+    $('#world').appendChild(m); setTimeout(() => m.remove(), 600);
+    if (!hinted) { hinted = true; $('#hint2').hidden = true; }
+    audio();
+  });
+  $('#prompt').onclick = () => { const z = nearZone(); if (z) interact(z); };
+  lastT = 0;
+  raf = requestAnimationFrame(tick);
+}
+function stopLoop() { cancelAnimationFrame(raf); raf = 0; target = null; keyDir = 0; }
+function nearZone() {
+  if (!street) return null;
+  let best = null, bd = 95;
+  for (const z of street.zones) { const d = Math.abs(px - z.x); if (d < bd) { bd = d; best = z; } }
+  return best;
+}
+function sayAt(fig, text) {
+  if (!fig) return;
+  fig.querySelectorAll('.sbubble').forEach(b => b.remove());
+  const b = document.createElement('div'); b.className = 'sbubble'; b.textContent = text;
+  fig.appendChild(b); setTimeout(() => b.remove(), 2500);
+}
+const PROMPT = { home: () => '🏠 回我家', npc: z => `🙏 进去拜年 · ${z.h.plaque}`, friend: z => `🙏 进去拜年 · ${z.h.plaque}`, temple: () => '🎋 求一支新年签', lion: () => '🦁 看舞狮', tree: () => '🧧 摇红包树' };
+let shownZone = null, offY = 0;
+// 按宽度缩放：手机上至少能看到 470 个单位宽的街，世界贴着底部
+function fitStage() {
+  const stage = $('#stage');
+  scale = Math.min(stage.clientHeight / WH, stage.clientWidth / 470);
+  offY = stage.clientHeight - WH * scale;
+}
+function tick(t) {
+  const stage = $('#stage'); if (!stage) return;
+  const dt = lastT ? Math.min(.05, (t - lastT) / 1000) : 0; lastT = t;
+  fitStage();
+  const goal = keyDir ? (keyDir < 0 ? 40 : street.W - 40) : target;
+  let moving = false;
+  if (goal != null) {
+    const dx = goal - px, step = SPEED * dt;
+    if (Math.abs(dx) <= step) { px = goal; if (!keyDir) target = null; }
+    else { px += Math.sign(dx) * step; moving = true; face = Math.sign(dx); }
+  }
+  const meEl = $('#me');
+  meEl.style.left = (px - 48) + 'px';
+  meEl.classList.toggle('walk', moving);
+  meEl.classList.toggle('face-l', face < 0);
+  const vw = stage.clientWidth / scale;
+  camX = Math.max(0, Math.min(px - vw / 2, street.W - vw));
+  $('#world').style.transform = `translateY(${offY}px) scale(${scale}) translateX(${-camX}px)`;
+  $('#far').style.transform = `translateY(${offY}px) scale(${scale}) translateX(${-camX * .5}px)`;
+  for (const w of street.walkers) {
+    w.x += w.dir * w.sp * dt;
+    if (w.x < 80 || w.x > street.W - 80) w.dir *= -1;
+    w.el.style.left = (w.x - 42) + 'px';
+    w.el.classList.add('walk');
+    w.el.classList.toggle('face-l', w.dir < 0);
+    if (Math.abs(w.x - px) < 50 && t - w.said > 7000) { w.said = t; sayAt(w.el, rand(PASSERBY)); }
+  }
+  const z = nearZone(), pr = $('#prompt');
+  if (z !== shownZone) {
+    shownZone = z;
+    if (z) {
+      pr.textContent = PROMPT[z.kind](z); pr.hidden = false; $('#idleTip').hidden = true;
+      if (z.host && !z.greeted) { z.greeted = true; pose(z.host, 'wave', 1500); sayAt(z.host, z.kind === 'friend' ? `${me.name}来啦！` : rand(z.h.lines)); }
+    } else { pr.hidden = true; $('#idleTip').hidden = false; }
+  }
+  raf = requestAnimationFrame(tick);
+}
+function interact(z) {
+  if (z.kind === 'home') return showHome();
+  if (z.kind === 'npc' || z.kind === 'friend') return visit(z.h);
+  if (z.kind === 'temple') return openQian();
+  if (z.kind === 'lion') return lionDance();
+  if (z.kind === 'tree') return shakeTree(z);
+}
+function drum() {
+  const c = audio();
+  for (let i = 0; i < 10; i++) {
+    const t = c.currentTime + i * 0.22, o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.18);
+    g.gain.setValueAtTime(i % 4 === 3 ? 0.9 : 0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.22);
+  }
+}
+function lionDance() {
+  const lion = $('#lion'); if (!lion || lion.classList.contains('dance')) return;
+  lion.classList.add('dance'); drum(); buzz([20, 200, 20, 200, 20]);
+  sayAt($('#me'), '好厉害！');
+  const lx = parseFloat(lion.style.left) + 32;
+  [400, 1200, 2000].forEach(d => setTimeout(() => sparks(lx, 270, 10, ['✨', '🧧', '🎊'], $('#world')), d));
+  setTimeout(() => { lion.classList.remove('dance'); addFu(5); toast('看舞狮，福气 +5'); }, 2300);
+}
+function shakeTree(z) {
+  const today = new Date().toDateString();
+  if (store.get('treeDay', '') === today) { sayAt($('#me'), '今天摇过了，明天再来～'); return; }
+  store.set('treeDay', today);
+  const el = $('#z' + street.zones.indexOf(z));
+  el.classList.add('shake'); buzz([20, 20, 20, 20]);
+  setTimeout(() => { el.classList.remove('shake'); openHB({ name: '红包树' }); }, 900);
+}
+window.addEventListener('keydown', e => {
+  if (!raf) return;
+  if (e.key === 'ArrowLeft') keyDir = -1;
+  else if (e.key === 'ArrowRight') keyDir = 1;
+  else if (e.key === ' ' || e.key === 'Enter') { const z = nearZone(); if (z) { e.preventDefault(); interact(z); } return; }
+  else return;
+  e.preventDefault(); target = null;
+  if (!hinted) { hinted = true; const h = $('#hint2'); if (h) h.hidden = true; }
+});
+window.addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') keyDir = 0; });
+
+// 求签
+const QIAN = [
+  ['上上签', 'FYP 一次过', '导师秒回邮件，答辩时评审一句都没刁难。'],
+  ['上上签', '财运亨通', '红包收到手软，转账记录全是入账。'],
+  ['上签', '绩效拿 A', '老板今年终于看见你的努力。'],
+  ['上签', '亲戚免问', '今年没人问你工资、对象和几时毕业。'],
+  ['上签', 'offer 到手', '投出去的简历，会有好消息回来。'],
+  ['上上签', '身体健康', '睡得饱，吃得香，体检报告一片绿。'],
+  ['上签', '组员靠谱', '今年的 group project 没有人失踪。'],
+  ['中签', '先做一件', '焦虑的时候，先完成最小的那一件。'],
+  ['上上签', '万事胜意', '想做的事，都能开个好头。']
+];
+let drawing = false;
+function openQian() {
+  drawing = false;
+  $('#qianDraw').hidden = false; $('#qianRes').hidden = true;
+  $('#qianModal').hidden = false;
+}
+$('#tube').onclick = () => {
+  if (drawing) return; drawing = true;
+  const tube = $('#tube'); tube.classList.add('shake'); buzz([30, 30, 30, 30]); bang(3);
+  setTimeout(() => {
+    tube.classList.remove('shake'); ding();
+    const [lvl, t, txt] = rand(QIAN), no = String(Math.floor(Math.random() * 88) + 1).padStart(2, '0');
+    $('#qianRes').innerHTML = `<div class="paper"><div class="note" style="margin:0">第 ${no} 签</div><div class="lvl">${lvl}</div><div class="t">${t}</div><div>${txt}</div></div><div class="row"><button class="btn gold" id="qianAgain">再求一支</button></div>`;
+    $('#qianDraw').hidden = true; $('#qianRes').hidden = false;
+    $('#qianAgain').onclick = openQian;
+    addFu(3);
+  }, 1100);
+};
+
+let cur = null, qi = 0, score = 0;
+function visit(h) {
+  cur = h; qi = 0; score = 0; lastVisited = h.id;
+  setTop(h.plaque, ['←', showStreet, '回到街上'], null);
+  $('#view').innerHTML = `
+    <div class="scene" id="scene">${houseSVG(h)}${figHTML(h.avatar, 'host')}${figHTML(me.avatar, 'guest')}</div>
+    <div class="actions">
+      <button class="btn gold" id="aBai">🙏 拜年</button>
+      <button class="btn" id="aOrange">🍊 送一对橘子</button>
+      <button class="btn" id="aCracker">🧨 放鞭炮</button>
+      <button class="btn" id="aMsg">💬 写祝福</button>
+    </div>
+    <div class="card"><h3>我在${esc(h.plaque)}的留言</h3><div id="wall">${wallHTML(msgs[h.id] || [], '还没写祝福')}</div></div>`;
+  const guest = $('#scene .guest'), host = $('#scene .host');
+  guest.classList.add('walk');
+  requestAnimationFrame(() => requestAnimationFrame(() => guest.classList.add('in')));
+  setTimeout(() => {
+    guest.classList.remove('walk');
+    pose(host, 'wave', 1500);
+    say('r', h.friend ? `${me.name}来啦！快进来！` : rand(h.lines));
+  }, 1450);
+  host.onclick = () => { pose(host, 'wave', 1200); say('r', rand(h.lines)); };
+  $('#aBai').onclick = doBai;
+  $('#aOrange').onclick = doOrange;
+  $('#aCracker').onclick = doCracker;
+  $('#aMsg').onclick = openMsg;
+}
+
+function doBai() {
+  const guest = $('#scene .guest'), host = $('#scene .host');
+  pose(guest, 'bai', 1000); say('l', rand(GREET)); ding(); buzz(15); addFu(1);
+  setTimeout(() => {
+    if (cur.qs && qi < cur.qs.length) return askQ();
+    pose(host, 'wave', 1300); say('r', rand(cur.lines));
+    if (Math.random() < cur.hb) setTimeout(() => openHB(cur), 1000);
+  }, 1000);
+}
+function doOrange() {
+  const guest = $('#scene .guest'), host = $('#scene .host');
+  const [gx, gy] = center(guest), [hx, hy] = center(host);
+  say('l', '一对橘子，大吉大利！'); ding();
+  [0, 180].forEach((d, i) => setTimeout(() => {
+    const o = document.createElement('div'); o.className = 'fly'; o.textContent = '🍊';
+    o.style.left = gx + 'px'; o.style.top = gy + 'px'; scene().appendChild(o);
+    requestAnimationFrame(() => requestAnimationFrame(() => { o.style.left = (hx - 10 + i * 20) + 'px'; o.style.top = hy + 'px'; o.style.transform = 'translate(-50%,-50%) rotate(360deg)'; }));
+    setTimeout(() => o.remove(), 1000);
+  }, d));
+  setTimeout(() => { pose(host, 'happy', 700); say('r', rand(['哎呀那么客气！', '大吉大利！你也大吉大利！', '谢谢！我也回你一对～'])); addFu(2); }, 1100);
+}
+function doCracker() {
+  const host = $('#scene .host');
+  const c = document.createElement('div'); c.className = 'cracker'; c.textContent = '🧨'; scene().appendChild(c);
+  say('l', '放鞭炮咯～');
+  setTimeout(() => {
+    const s = scene().getBoundingClientRect(), r = c.getBoundingClientRect();
+    c.remove(); bang(); buzz([30, 30, 60]);
+    sparks(r.left + r.width / 2 - s.left, r.top + r.height / 2 - s.top, 26, ['💥', '✨', '🎆', '🧧']);
+    pose(host, 'happy', 700); say('r', rand(['哇！吓我一跳，哈哈！', '好响！今年一定旺！', '小心点，别炸到我的桔子树！'])); addFu(1);
+  }, 900);
+}
+
+// 二姑问答
+function askQ() {
+  const q = cur.qs[qi];
+  say('r', q.q);
+  setTimeout(() => {
+    $('#qWho').textContent = cur.name + '问你：';
+    $('#qText').textContent = q.q;
+    $('#qOpts').innerHTML = q.opts.map((o, i) => `<button class="btn choice" data-i="${i}">${esc(o[0])}</button>`).join('');
+    $('#qOpts').querySelectorAll('button').forEach(b => b.onclick = () => {
+      const [ans, reply, pts] = q.opts[+b.dataset.i];
+      $('#qModal').hidden = true;
+      score += pts; qi++;
+      say('l', ans);
+      const host = $('#scene .host');
+      setTimeout(() => { pose(host, pts === 3 ? 'happy' : 'wave', 900); say('r', reply); }, 1300);
+      if (qi === cur.qs.length) setTimeout(() => {
+        say('r', `过年生存分数：${score}/9 ${score >= 8 ? '🏆 应付亲戚大师！' : score >= 6 ? '👍 还不错' : '😅 明年再练练'}`);
+        addFu(score * 10);
+        if (score >= 6) setTimeout(() => openHB(cur), 1600);
+      }, 3200);
+    });
+    $('#qModal').hidden = false;
+  }, 700);
+}
+
+// ================= 弹窗 =================
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => {
+  if ((e.target === m && m.id !== 'qModal' && !(m.id === 'editorModal' && !me)) || e.target.hasAttribute('data-close')) m.hidden = true;
+}));
+
+let hbOpened = false;
+function openHB(h) {
+  hbOpened = false;
+  $('#hbTitle').textContent = `${h.name || '朋友'}给你红包！`;
+  const hb = $('#hb'); hb.innerHTML = '<div class="seal">開</div><div>点开看看</div>';
+  $('#hbModal').hidden = false; ding();
+  hb.onclick = () => {
+    if (hbOpened) return; hbOpened = true;
+    hb.classList.add('shaking'); buzz([20, 20, 20]);
+    setTimeout(() => {
+      hb.classList.remove('shaking');
+      const [k, n] = rand(HB);
+      hb.innerHTML = `<div class="res">${k} +${n}<small>已加进你的福气</small></div>`;
+      addFu(n); bang(4);
+    }, 650);
+  };
+}
+
+function openShare() {
+  $('#shareLink').value = shareLink();
+  $('#nativeShare').hidden = !navigator.share;
+  $('#shareModal').hidden = false;
+}
+$('#copyBtn').onclick = async () => {
+  const t = $('#shareLink');
+  try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); document.execCommand('copy'); }
+  toast('链接已复制，发给朋友吧！');
+};
+$('#nativeShare').onclick = () => navigator.share({ title: '来我家拜年！', text: `${me.name}邀请你来家里拜年 🧧`, url: shareLink() }).catch(() => {});
+
+function openMsg() {
+  $('#msgTitle').textContent = `给${cur.name || cur.plaque}写祝福`;
+  $('#msgChips').innerHTML = GREET.map(g => `<button class="chip">${g}</button>`).join('');
+  $('#msgChips').querySelectorAll('.chip').forEach(c => c.onclick = () => { $('#msgInput').value += c.textContent; });
+  $('#msgInput').value = '';
+  $('#msgModal').hidden = false;
+}
+$('#msgSend').onclick = () => {
+  const text = $('#msgInput').value.trim();
+  if (!text) return toast('先写一句祝福吧');
+  (msgs[cur.id] = msgs[cur.id] || []).push({ from: me.name, text });
+  store.set('msgs', msgs);
+  $('#msgModal').hidden = true;
+  $('#wall').innerHTML = wallHTML(msgs[cur.id], '');
+  say('l', text.length > 18 ? text.slice(0, 18) + '…' : text);
+  setTimeout(() => { pose($('#scene .host'), 'happy', 700); say('r', '收到！谢谢你的祝福～'); addFu(3); }, 1200);
+};
+
+// 造型
+let draft = null;
+function renderEditor() {
+  $('#preview').innerHTML = figHTML(draft, '');
+  $('#optRows').innerHTML = ROWS.map(([k, label, isColor]) => `<div class="opt-row"><label>${label}</label><div class="chips">${OPT[k].map(x => {
+    const v = val(k, x), on = draft[k] === v ? ' on' : '';
+    return isColor ? `<button class="chip dot${on}" data-k="${k}" data-v="${v}" style="background:${v}" aria-label="${v}"></button>`
+      : `<button class="chip${on}" data-k="${k}" data-v="${v}">${x[1]}</button>`;
+  }).join('')}</div></div>`).join('');
+}
+$('#optRows').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  draft[b.dataset.k] = b.dataset.v; renderEditor();
+  const f = $('#preview .fig'); pose(f, 'wave', 800);
+});
+$('#randomBtn').onclick = () => { draft = randomAvatar(); renderEditor(); pose($('#preview .fig'), 'happy', 700); };
+function openEditor(first) {
+  draft = me ? { ...me.avatar } : randomAvatar();
+  $('#editorTitle').textContent = first ? '先做一个你自己 ✨' : '换造型';
+  $('#editorClose').hidden = first;
+  $('#nameInput').value = me ? me.name : rand(NAMES);
+  renderEditor();
+  $('#editorModal').hidden = false;
+}
+$('#saveBtn').onclick = () => {
+  const name = $('#nameInput').value.trim() || rand(NAMES);
+  me = { id: me ? me.id : rid(), name, avatar: { ...draft }, couplet: me ? me.couplet : rand(COUPLETS), fu: me ? me.fu : 0 };
+  saveMe();
+  $('#editorModal').hidden = true;
+  route();
+};
+
+// ================= 路由 =================
+function readHash() {
+  const m = location.hash.match(/home=([\w-]+)/);
+  if (!m) return;
+  try { const f = dec(m[1]); if (f && f.id && f.n && f.a) pendingFriend = f; } catch (e) { toast('这个链接好像坏了'); }
+  history.replaceState(null, '', location.pathname);
+}
+function route() {
+  if (!me) return openEditor(true);
+  if (pendingFriend) {
+    const f = pendingFriend; pendingFriend = null;
+    if (f.id === me.id) return showHome();
+    friends = friends.filter(x => x.id !== f.id); friends.unshift(f); store.set('friends', friends);
+    return visit(friendHome(f));
+  }
+  showStreet();
+}
+window.addEventListener('hashchange', () => { readHash(); route(); });
+readHash();
+route();
+</script>
+</body>
+</html>

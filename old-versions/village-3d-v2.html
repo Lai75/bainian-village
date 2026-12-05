@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>拜年村 · 今年，线上也要拜年</title>
+<style>
+:root{--red:#c8102e;--deep:#6d000e;--gold:#ffd36b;--gold2:#f5b700;--paper:#fff7e6;--ink:#3a0a10;--panel:rgba(58,10,16,.84)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#2a0a12;font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.tag{position:absolute;left:0;top:0;font-size:12px;color:#fff;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:10px;white-space:nowrap;will-change:transform}
+.tag.me{background:rgba(200,16,46,.9);color:var(--gold);font-weight:700}
+.tag.npc{background:rgba(122,0,16,.75);color:#ffe9b0}
+.tag.god{background:linear-gradient(#ffd36b,#f5b700);color:var(--deep);font-weight:700}
+.bub{position:absolute;left:0;top:0;background:#fff;color:var(--ink);padding:6px 11px;border-radius:12px;font-size:14px;font-weight:700;max-width:220px;box-shadow:0 3px 10px rgba(0,0,0,.3);text-align:center;line-height:1.4;will-change:transform}
+.bub.big{font-size:34px;background:none;box-shadow:none;padding:0}
+.hud{position:fixed;z-index:5}
+body.editing .hud,body.photo .hud{display:none!important}
+body.onb #rightBar,body.onb #mini,body.onb #guide,body.onb #themeChip{display:none!important}
+#topL{top:max(10px,env(safe-area-inset-top));left:10px;display:flex;gap:8px;align-items:flex-start;max-width:calc(100vw - 76px)}
+#mini{width:92px;height:92px;border-radius:12px;border:2px solid var(--gold);background:rgba(58,10,16,.75);flex:none}
+.col{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fuchip{align-self:flex-start;background:var(--panel);border:1.5px solid rgba(255,211,107,.6);color:var(--gold);border-radius:14px;padding:4px 10px;font-size:13px;white-space:nowrap}
+.fuchip b{color:#fff}
+#themeChip{align-self:flex-start;background:rgba(255,211,107,.92);color:var(--deep);border-radius:12px;padding:3px 9px;font-size:12px;font-weight:700;max-width:230px}
+.guide{background:var(--panel);border:1.5px solid rgba(255,211,107,.6);border-radius:12px;padding:7px 9px;color:var(--paper);font-size:13px;display:flex;gap:8px;align-items:center;max-width:230px}
+.guide b{color:var(--gold);display:block;font-size:11px;font-weight:700}
+.go{flex:none;background:linear-gradient(var(--gold),var(--gold2));color:var(--deep);border:none;border-radius:10px;padding:6px 10px;font-weight:700;font-size:13px;font-family:inherit;cursor:pointer}
+#rightBar{top:max(10px,env(safe-area-inset-top));right:10px;display:flex;flex-direction:column;gap:7px}
+.rb{width:48px;height:48px;border-radius:50%;border:1.5px solid rgba(255,211,107,.7);background:var(--panel);color:var(--gold);font-size:20px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-family:inherit;position:relative}
+.rb small{font-size:9px;margin-top:2px;color:var(--paper)}
+.rb .dot{position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:#ff3b3b;border:2px solid #fff}
+#joy{left:20px;bottom:calc(24px + env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,211,107,.9);box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:none}
+#acts{right:12px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:calc(100vw - 150px)}
+#actTitle{background:var(--panel);color:var(--gold);border:1.5px solid rgba(255,211,107,.6);border-radius:14px;padding:4px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+#actBtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.ab{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#ff3b4e,#9a0c1e);border:2px solid var(--gold);color:var(--gold);font-size:21px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;box-shadow:0 4px 12px rgba(0,0,0,.35);cursor:pointer;font-family:inherit}
+.ab small{font-size:10px;margin-top:4px;color:var(--paper);font-weight:700}
+.ab:active{transform:scale(.94)}
+.pop{top:max(10px,env(safe-area-inset-top));right:66px;background:var(--panel);border:1.5px solid rgba(255,211,107,.6);border-radius:14px;padding:8px;display:grid;grid-template-columns:repeat(4,52px);gap:6px}
+.pop button{height:54px;border-radius:12px;border:none;background:rgba(255,255,255,.1);color:#fff;font-size:21px;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.pop small{font-size:10px;margin-top:2px}
+.pop button.lock{opacity:.55}
+.pop button.lock::after{content:"🔒";position:absolute;top:2px;right:3px;font-size:10px}
+#banner{top:calc(max(10px,env(safe-area-inset-top)) + 150px);left:50%;transform:translateX(-50%);background:linear-gradient(#ff3b4e,#b00d24);color:#fff;border:2px solid var(--gold);border-radius:16px;padding:8px 14px;font-size:14px;font-weight:700;display:flex;gap:10px;align-items:center;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:calc(100vw - 24px);animation:pop .3s cubic-bezier(.2,1.6,.4,1)}
+#nianBar{top:calc(max(10px,env(safe-area-inset-top)) + 150px);left:50%;transform:translateX(-50%);width:min(320px,calc(100vw - 24px));background:var(--panel);border:2px solid var(--gold);border-radius:14px;padding:8px 10px;color:#fff;font-size:13px}
+#nianBar .hp{height:12px;border-radius:6px;background:rgba(255,255,255,.2);overflow:hidden;margin:5px 0}
+#nianBar .hp i{display:block;height:100%;background:linear-gradient(90deg,#ff3b3b,#ffd36b);transition:width .2s}
+#nianLog{font-size:11px;opacity:.8;height:15px;overflow:hidden}
+#bigCount{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:min(36vw,220px);font-weight:900;color:#fff;text-shadow:0 6px 0 var(--deep),0 0 40px var(--gold)}
+#bigCount.msg{font-size:min(14vw,90px)}
+#onbBar{left:50%;bottom:calc(160px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(340px,calc(100vw - 24px));background:var(--panel);border:2px solid var(--gold);border-radius:18px;padding:12px;color:#fff;text-align:center;animation:pop .3s}
+#onbBar p{font-size:15px;line-height:1.5;margin-bottom:10px}
+#onbBar .row{margin-top:0}
+#fade{position:fixed;inset:0;background:#1a0006;opacity:0;pointer-events:none;z-index:40;transition:opacity .3s}
+#loading{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 40%,#c8102e,#4a0010);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--gold);font-size:26px;letter-spacing:6px;transition:opacity .6s}
+#loading small{font-size:14px;letter-spacing:2px;margin-top:12px;opacity:.85}
+.modal{position:fixed;inset:0;background:rgba(40,0,6,.6);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.modal.clear{background:none;pointer-events:none}
+.modal.clear .sheet{pointer-events:auto}
+.modal.center{align-items:center;padding:16px}
+.sheet{position:relative;width:100%;max-width:480px;background:var(--paper);color:var(--ink);border-radius:22px 22px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:up .3s ease-out;-webkit-user-select:text;user-select:text}
+.modal.center .sheet{border-radius:22px;max-width:400px}
+#editorModal .sheet{max-height:50vh}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@keyframes pop{from{transform:translateX(-50%) scale(.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+@keyframes pop2{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.sheet h2{font-size:18px;color:var(--red);text-align:center;margin-bottom:8px}
+.close{position:absolute;top:6px;right:12px;background:none;border:none;font-size:28px;color:var(--deep);cursor:pointer}
+.opt-row{margin:8px 0}
+.opt-row label{font-size:13px;font-weight:700;color:var(--red);display:block;margin-bottom:5px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{padding:6px 11px;border-radius:20px;border:2px solid #e8c99a;background:#fff;font-size:14px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.chip.on{border-color:var(--red);background:#ffe9e3;font-weight:700}
+.chip.dot{width:32px;height:32px;padding:0;border-radius:50%}
+.chip.dot.on{box-shadow:0 0 0 3px #fff inset}
+.field{width:100%;padding:10px 12px;border-radius:12px;border:2px solid #e8c99a;font-size:15px;font-family:inherit;background:#fff;color:var(--ink)}
+textarea.field{min-height:70px;resize:none}
+.row{display:flex;gap:10px;margin-top:12px}
+.btn{flex:1;padding:12px 10px;border-radius:14px;border:2px solid var(--red);background:#fff;color:var(--deep);font-size:15px;font-weight:700;font-family:inherit;cursor:pointer}
+.btn.gold{background:linear-gradient(var(--gold),var(--gold2));border-color:var(--gold2)}
+.btn.sm{flex:none;padding:7px 12px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.45}
+.choice{display:block;width:100%;text-align:left;margin-top:10px;border-color:#e8c99a}
+.q{font-size:17px;font-weight:700;text-align:center;margin:6px 0 4px;line-height:1.5}
+.note{font-size:12px;opacity:.65;margin-top:8px;line-height:1.5}
+.sec{font-weight:700;color:var(--red);font-size:14px;margin:14px 0 6px}
+.msg{display:flex;gap:8px;padding:7px 0;border-top:1px dashed #e8c99a;font-size:14px;line-height:1.5}
+.msg:first-of-type{border-top:0}
+.msg b{color:var(--red);white-space:nowrap}
+.hb{width:190px;height:250px;margin:14px auto;border-radius:16px;background:linear-gradient(#e0182f,#a50c1e);cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:var(--gold);border:3px solid var(--gold);text-align:center;padding:10px}
+.hb .seal{width:76px;height:76px;border-radius:50%;background:radial-gradient(#ffe39a,#e8a800);color:var(--red);font-size:40px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 #a07000}
+.hb.shaking{animation:hbshake .1s linear 6}
+@keyframes hbshake{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.hb .res{font-size:30px;font-weight:900;color:#fff;line-height:1.3}
+.hb .res small{display:block;font-size:14px;color:var(--gold);font-weight:400}
+.tube{position:relative;width:110px;height:190px;margin:14px auto 8px;cursor:pointer}
+.sticks{position:absolute;left:16px;right:16px;top:14px;height:90px;display:flex;justify-content:space-around;align-items:flex-end}
+.sticks i{width:9px;height:80px;background:linear-gradient(#f0cf8a,#b8873a);border-radius:4px 4px 0 0}
+.sticks i:nth-child(2){height:90px}.sticks i:nth-child(4){height:72px}
+.tube-body{position:absolute;bottom:0;left:0;right:0;height:120px;background:linear-gradient(90deg,#7a0010,#c8102e 40%,#7a0010);border:3px solid var(--gold);border-radius:10px 10px 18px 18px;display:flex;align-items:center;justify-content:center;font-size:44px;color:var(--gold);font-weight:900}
+.tube.shake{animation:hbshake .13s linear 8}
+.paper{margin:12px 0 4px;padding:18px 14px;border:3px double var(--red);border-radius:10px;background:#fffdf5;text-align:center;animation:pop2 .4s cubic-bezier(.2,1.6,.4,1)}
+.paper .lvl{display:inline-block;margin:6px 0;padding:3px 14px;background:var(--red);color:var(--gold);border-radius:20px;font-weight:700}
+.paper .t{font-size:28px;font-weight:900;letter-spacing:3px;margin:4px 0 8px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:8px 0}
+.day{border:2px solid #e8c99a;border-radius:10px;padding:6px 2px;text-align:center;font-size:11px;background:#fff}
+.day b{display:block;font-size:13px;color:var(--red)}
+.day.done{background:#ffe9e3;border-color:var(--red)}
+.day.today{box-shadow:0 0 0 2px var(--gold2)}
+.task{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px dashed #e8c99a;font-size:14px}
+.task span{opacity:.7;font-size:13px;white-space:nowrap}
+.task.ok span{color:#1f7a3a;opacity:1;font-weight:700}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;padding:8px;border-radius:12px;border:2px solid #e8c99a;background:#fff;font-family:inherit;font-weight:700;color:var(--ink);cursor:pointer}
+.tabs button.on{background:var(--red);border-color:var(--red);color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.item{border:2px solid #e8c99a;border-radius:14px;padding:10px;background:#fff;text-align:center}
+.item .ic{font-size:30px}
+.item b{display:block;font-size:14px;margin:4px 0 2px}
+.item .pr{font-size:13px;color:var(--red);font-weight:700;margin-bottom:6px}
+.item.owned{border-color:var(--gold2);background:#fffbea}
+.item .btn{width:100%;padding:7px}
+.lvbox{background:linear-gradient(#c8102e,#8b0a1c);color:#fff;border-radius:16px;padding:12px;text-align:center}
+.lvbox b{color:var(--gold);font-size:20px;display:block}
+.bar{height:10px;border-radius:5px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--gold)}
+.statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{background:#fff;border:2px solid #e8c99a;border-radius:12px;padding:8px;text-align:center;font-size:12px}
+.stat b{display:block;font-size:20px;color:var(--red)}
+.ach{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px dashed #e8c99a}
+.ach .ic{font-size:26px;width:36px;text-align:center}
+.ach.lockd .ic{filter:grayscale(1);opacity:.5}
+.ach div{flex:1;font-size:13px}
+.ach b{display:block;font-size:14px}
+.ach span{font-size:12px;white-space:nowrap;color:var(--red);font-weight:700}
+.amts{display:flex;gap:8px;margin:10px 0}
+.amts button{flex:1;padding:12px 0;border-radius:12px;border:2px solid #e8c99a;background:#fff;font-size:16px;font-weight:900;color:var(--red);font-family:inherit;cursor:pointer}
+.amts button.on{background:var(--red);color:var(--gold);border-color:var(--red)}
+.chain{font-size:13px;line-height:1.6;background:#fff;border:2px dashed #e8c99a;border-radius:12px;padding:8px 10px;margin-top:8px;word-break:break-all}
+#photoImg,#quizImg{width:100%;border-radius:14px;margin:8px 0;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
+.phone{text-align:center}
+.phone .av{font-size:60px;margin:10px 0}
+.welcome{text-align:center}
+.welcome .logo{font-size:56px}
+.welcome h2{font-size:24px;letter-spacing:3px}
+.toast{position:fixed;left:50%;top:38%;transform:translateX(-50%);background:rgba(0,0,0,.82);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;z-index:60;animation:pop .25s;white-space:nowrap;pointer-events:none;max-width:calc(100vw - 30px);overflow:hidden;text-overflow:ellipsis}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<div id="loading">拜年村<small>今年，线上也要拜年。</small></div>
+
+<div class="hud" id="topL">
+  <canvas id="mini" width="184" height="184"></canvas>
+  <div class="col">
+    <div class="fuchip">🧧 福气 <b id="fuNum">0</b></div>
+    <div id="themeChip"></div>
+    <div class="guide" id="guide"><div style="flex:1;min-width:0"><b>今日推荐</b><span id="guideText"></span></div><button class="go" id="guideGo">前往</button></div>
+  </div>
+</div>
+<div class="hud" id="rightBar">
+  <button class="rb" id="bDaily">📅<small>功课</small></button>
+  <button class="rb" id="bShop">🛍<small>商店</small></button>
+  <button class="rb" id="bHome">🏠<small>我的家</small></button>
+  <button class="rb" id="bSend">🧧<small>发红包</small></button>
+  <button class="rb" id="bPhoto">📸<small>拍照</small></button>
+  <button class="rb" id="bEmote">😊<small>表情</small></button>
+  <button class="rb" id="bMore">⋯<small>更多</small></button>
+</div>
+<div class="hud pop" id="emotes" hidden></div>
+<div class="hud pop" id="moreMenu" hidden>
+  <button data-m="look">👗<small>造型</small></button>
+  <button data-m="ach">🏆<small>成就</small></button>
+  <button data-m="quiz">🔮<small>人格测试</small></button>
+  <button data-m="share">📤<small>邀请</small></button>
+  <button data-m="music">🎵<small>音乐</small></button>
+  <button data-m="wall">📜<small>祝福墙</small></button>
+</div>
+<div class="hud" id="joy"><div id="knob"></div></div>
+<div class="hud" id="acts" hidden><div id="actTitle"></div><div id="actBtns"></div></div>
+<div class="hud" id="banner" hidden><span id="bannerText"></span><button class="go" id="bannerGo" hidden>前往</button></div>
+<div class="hud" id="nianBar" hidden><div>🐲 <b>年兽来袭！</b> 全村一起赶走它 <span id="nianHp" style="float:right"></span></div><div class="hp"><i id="nianHpBar"></i></div><div id="nianLog"></div></div>
+<div class="hud" id="onbBar" hidden><p id="onbText"></p><div class="row" id="onbBtns"></div></div>
+<div id="bigCount" hidden></div>
+<div id="fade"></div>
+
+<!-- 欢迎 -->
+<div class="modal center" id="welcomeModal" hidden><div class="sheet welcome">
+  <div class="logo">🧧</div><h2>欢迎来到拜年村</h2>
+  <p class="note" style="opacity:.85;font-size:14px">今年，线上也要拜年。<br>我们已经帮你做好一个角色：<b id="welcomeName"></b><br>（之后随时可以在「造型」里改）</p>
+  <div class="row"><button class="btn gold" id="welcomeGo">开始过年 🎉</button></div>
+</div></div>
+<!-- 造型 -->
+<div class="modal clear" id="editorModal" hidden><div class="sheet">
+  <button class="close" id="editorClose">×</button><h2>换造型</h2>
+  <input class="field" id="nameInput" maxlength="10" placeholder="你的名字（最多 10 个字）">
+  <div id="optRows"></div>
+  <div class="row"><button class="btn" id="randomBtn">🎲 随机一套</button><button class="btn gold" id="saveBtn">完成</button></div>
+</div></div>
+<!-- 分享链接 -->
+<div class="modal center" id="shareModal" hidden><div class="sheet">
+  <button class="close" data-close>×</button><h2 id="shareTitle">叫朋友来拜年</h2>
+  <p class="note" id="shareDesc" style="opacity:.8;margin:0 0 10px"></p>
+  <input class="field" id="shareLink" readonly>
+  <div class="row"><button class="btn" id="copyBtn">复制链接</button><button class="btn gold" id="nativeShare">分享</button></div>
+</div></div>
+<!-- 问答 -->
+<div class="modal center" id="qModal" hidden><div class="sheet"><h2 id="qWho"></h2><div class="q" id="qText"></div><div id="qOpts"></div></div></div>
+<!-- 红包 -->
+<div class="modal center" id="hbModal" hidden><div class="sheet">
+  <button class="close" data-close>×</button><h2 id="hbTitle">收到红包！</h2><div class="hb" id="hb"></div>
+</div></div>
+<!-- 求签 -->
+<div class="modal center" id="qianModal" hidden><div class="sheet">
+  <button class="close" data-close>×</button><h2>福安宫求签</h2>
+  <div id="qianDraw"><div class="tube" id="tube"><div class="sticks"><i></i><i></i><i></i><i></i><i></i></div><div class="tube-body">签</div></div><p class="note" style="text-align:center">点签筒摇一摇</p></div>
+  <div id="qianRes" hidden></div>
+</div></div>
+<!-- 留言 -->
+<div class="modal" id="msgModal" hidden><div class="sheet">
+  <button class="close" data-close>×</button><h2 id="msgTitle">写祝福</h2>
+  <div class="chips" id="msgChips" style="margin-bottom:10px"></div>
+  <textarea class="field" id="msgInput" maxlength="60" placeholder="写一句祝福（最多 60 字）"></textarea>
+  <div class="row"><button class="btn gold" id="msgSend">送出祝福</button></div>
+</div></div>
+<!-- 祝福墙 -->
+<div class="modal" id="wallModal" hidden><div class="sheet">
+  <button class="close" data-close>×</button><h2>📜 我家的祝福墙</h2><div id="wallList"></div>
+  <p class="note">朋友在他们手机上写给你的祝福，要接上服务器后才会出现在这里。</p>
+</div></div>
+<!-- 每日 -->
+<div class="modal" id="dailyModal" hidden><div class="sheet">
+  <button class="close" data-close>×</button><h2>📅 今日功课</h2>
+  <p class="note" id="cnyCount" style="text-align:center;margin:0 0 4px"></p>
+  <div class="chain" id="todayTheme" style="margin-top:4px"></div>
+  <div class="sec">每日签到 <span id="streak" style="font-weight:400;color:var(--ink);opacity:.7"></span></div>
+  <div class="days" id="days"></div>
+  <button class="btn gold" id="checkBtn" style="width:100%">签到</button>
+  <div class="sec">每日功课 <span style="font-weight:400;opacity:.7;color:var(--ink)">每天 00:00 换新</span></div>
+  <div id="tasks"></div>
+  <button class="btn gold" id="chestBtn" style="width:100%;margin-top:8px">🎁 三件都完成：开宝箱</button>
+  <p class="note" id="nianNote"></p>
+  <p class="note" id="memoryNote"></p>
+</div></div>
+<!-- 商店 -->
+<div class="modal" id="shopModal" hidden><div class="sheet">
+  <button class="close" data-close>×</button><h2>🛍 福气商店</h2>
+  <p class="note" style="text-align:center;margin:0 0 8px">你有 <b id="shopFu" style="color:var(--red)">0</b> 福气 · 只卖外观和装饰，不卖输赢</p>
+  <div class="tabs" id="shopTabs"><button data-t="服装" class="on">👘 服装</button><button data-t="表情">😊 表情</button><button data-t="家园">🏠 家园</button></div>
+  <div class="grid" id="shopGrid"></div>
+</div></div>
+<!-- 我的家 -->
+<div class="modal" id="homeModal" hidden><div class="sheet">
+  <button class="close" data-close>×</button><h2>🏠 我的春节之家</h2>
+  <div class="lvbox"><div id="homeLvName"></div><b id="homeLv"></b><div class="bar"><i id="homeLvBar"></i></div><div class="note" id="homeLvNext" style="color:#fff;opacity:.85"></div></div>
+  <div class="sec">今日来客 <span id="hot" style="font-weight:400;color:var(--ink)"></span></div>
+  <div class="statgrid" id="visitStats"></div>
+  <div id="visitList"></div>
+  <div class="sec">家园装饰</div>
+  <div class="grid" id="decorGrid"></div>
+  <div class="row"><button class="btn" id="homeShop">🛍 去商店</button><button class="btn gold" id="homeInvite">📤 叫朋友来</button></div>
+  <p class="note">真的朋友来访记录要接上服务器才会出现；现在「今日来客」里是村里的邻居 NPC 和你收到的红包链接。</p>
+</div></div>
+<!-- 发红包 -->
+<div class="modal center" id="sendModal" hidden><div class="sheet">
+  <button class="close" data-close>×</button><h2 id="sendTitle">🧧 给朋友发红包</h2>
+  <p class="note" style="margin:0;text-align:center">从你的福气里扣，朋友打开链接就能领</p>
+  <div class="amts" id="amts"></div>
+  <input class="field" id="sendMsg" maxlength="30" value="恭喜发财，新年快乐！">
+  <div class="chain" id="sendChain" hidden></div>
+  <div class="row"><button class="btn gold" id="sendGo">包好红包</button></div>
+</div></div>
+<!-- 收红包 -->
+<div class="modal center" id="recvModal" hidden><div class="sheet">
+  <button class="close" data-close>×</button><h2 id="recvTitle"></h2>
+  <div class="hb" id="recvHb"></div>
+  <div class="chain" id="recvChain"></div>
+  <div class="row" id="recvBtns" hidden><button class="btn" data-close>谢谢老板！</button><button class="btn gold" id="passOn">🧧 也发一个（传下去）</button></div>
+</div></div>
+<!-- 拍照 -->
+<div class="modal center" id="photoModal" hidden><div class="sheet">
+  <button class="close" data-close>×</button><h2>📸 2027 我的春节</h2>
+  <img id="photoImg" alt="我的春节卡"><p class="note" style="text-align:center;margin:0">手机上长按图片可以保存</p>
+  <div class="row"><a class="btn" id="photoDl" download="我的春节.jpg" style="text-align:center;text-decoration:none">下载</a><button class="btn gold" id="photoShare">分享给朋友</button></div>
+</div></div>
+<!-- 成就 -->
+<div class="modal" id="achModal" hidden><div class="sheet">
+  <button class="close" data-close>×</button><h2>🏆 我的春节成就</h2><div id="achList"></div>
+</div></div>
+<!-- 人格测试 -->
+<div class="modal center" id="quizModal" hidden><div class="sheet">
+  <button class="close" data-close>×</button><h2>🔮 测测你是哪一种过年人格？</h2>
+  <div id="quizBody"></div>
+</div></div>
+<!-- 外婆来电 -->
+<div class="modal center" id="phoneModal" hidden><div class="sheet phone">
+  <h2>📞 外婆来电</h2><div class="av">👵</div><p class="q" id="phoneText">……</p>
+  <div class="row" id="phoneBtns"></div>
+</div></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ===================== 工具 =====================
+const $ = s => document.querySelector(s);
+const rand = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const rid = () => Math.random().toString(36).slice(2, 10);
+const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const dec = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
+const todayStr = () => new Date().toDateString();
+const params = new URLSearchParams(location.search);
+function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2000); }
+const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+const anyModal = () => [...document.querySelectorAll('.modal')].some(m => !m.hidden);
+
+// ===================== 声音 =====================
+let ac;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f, v, d, type = 'sine', delay = 0) {
+  const c = audio(), t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .05);
+}
+const ding = () => [[660, .2], [990, .1], [1650, .05]].forEach(([f, v]) => tone(f * (0.97 + Math.random() * .06), v, .7));
+const gong = () => { tone(196, .35, 1.4, 'triangle'); tone(392, .15, 1, 'sine'); tone(588, .08, .8, 'sine'); };
+function bang(n = 14) {
+  const c = audio();
+  for (let i = 0; i < n; i++) {
+    const t = c.currentTime + i * 0.07 + Math.random() * 0.04, len = 0.07;
+    const buf = c.createBuffer(1, Math.floor(c.sampleRate * len), c.sampleRate), d = buf.getChannelData(0);
+    for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / d.length, 3);
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; g.gain.value = .6;
+    s.connect(g).connect(c.destination); s.start(t);
+  }
+}
+function drum(n = 12) {
+  const c = audio();
+  for (let i = 0; i < n; i++) {
+    const t = c.currentTime + i * 0.22, o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.18);
+    g.gain.setValueAtTime(i % 4 === 3 ? .9 : .55, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.22);
+  }
+}
+let musicTimer = null;
+const MEL = [0, 2, 4, 2, 5, 4, 2, -1, 1, 3, 4, 3, 2, 1, 0, -1, 4, 5, 4, 2, 1, 2, 0, -1];
+function toggleMusic() {
+  if (musicTimer) { clearInterval(musicTimer); musicTimer = null; return false; }
+  let i = 0;
+  musicTimer = setInterval(() => { const n = MEL[i % MEL.length]; if (i % 4 === 0) tone(110, .12, .15); i++; if (n >= 0) tone([523, 587, 659, 784, 880, 1046][n], .07, .35, 'triangle'); }, 280);
+  return true;
+}
+
+// ===================== 内容 =====================
+const OPT = {
+  skin: ['#ffe0c4', '#f6c9a0', '#e0a878', '#b07a4f'],
+  hair: [['short', '短发'], ['buns', '丸子头'], ['long', '长发'], ['cap', '瓜皮帽']],
+  hairColor: ['#2b1d16', '#6b3f24', '#c08a2a', '#9a1b2a', '#d8d8d8'],
+  eyes: [['dot', '豆豆眼'], ['happy', '笑眯眯'], ['big', '大眼睛']],
+  mouth: [['smile', '微笑'], ['open', '哈哈'], ['cat', '猫猫嘴']],
+  outfit: ['#c8102e', '#e8b33b', '#1f7a6d', '#e86a92', '#2f5fb3', '#7b3fa0'],
+  acc: [['none', '无'], ['shades', '墨镜'], ['flower', '小花']]
+};
+const ROWS = [['skin', '脸色', 1], ['hair', '发型', 0], ['hairColor', '发色', 1], ['eyes', '眼睛', 0], ['mouth', '嘴巴', 0], ['outfit', '衣服', 1], ['acc', '配件', 0]];
+const val = x => Array.isArray(x) ? x[0] : x;
+const randomAvatar = () => Object.fromEntries(ROWS.map(([k]) => [k, val(rand(OPT[k]))]));
+const COUPLETS = [['迎春接福', '万事如意'], ['岁岁平安', '年年有余'], ['天增岁月', '人添福寿'], ['学业进步', '前程似锦']];
+const NAMES = ['很会吃的年糕', '爱睡觉的汤圆', '暴富小橘子', '熬夜的饺子', '开心的麻花', '佛系的鱼丸', '发财的肉干', '好运的煎堆'];
+const WALKER_NAMES = ['路过的汤圆', '买年货的阿姨', '放假的学生', '迷路的饺子'];
+const GREET = ['新年快乐！', '恭喜发财！', '身体健康！', '万事如意！', '年年有余！', '心想事成！', '大吉大利！'];
+const PASSERBY = ['新年快乐！', '恭喜发财！', 'Huat ah！', '吃饱没？', '红包拿来～', '身体健康！'];
+const HB = [['福气', 88], ['暴富', 66], ['好运', 168], ['桃花', 52], ['健康', 100], ['学业', 99]];
+const FRIEND_LINES = ['谢谢你来拜年！', '新年快乐，恭喜发财！', '来来来，吃颗糖！', '今年也要一起加油！'];
+const QIAN = [
+  ['上上签', 'FYP 一次过', '导师秒回邮件，答辩时评审一句都没刁难。'], ['上上签', '财运亨通', '红包收到手软，转账记录全是入账。'],
+  ['上签', '绩效拿 A', '老板今年终于看见你的努力。'], ['上签', '亲戚免问', '今年没人问你工资、对象和几时毕业。'],
+  ['上签', 'offer 到手', '投出去的简历，会有好消息回来。'], ['上上签', '身体健康', '睡得饱，吃得香，体检报告一片绿。'],
+  ['上签', '组员靠谱', '今年的 group project 没有人失踪。'], ['中签', '先做一件', '焦虑的时候，先完成最小的那一件。'], ['上上签', '万事胜意', '想做的事，都能开个好头。']
+];
+// 亲戚问题：每个人都有，二姑和大伯会连问
+const NPCS = [
+  { id: 'waipo', name: '外婆', plaque: '外婆家', wall: '#f3dcb0', roof: '#7a1f1f', door: '#b3121f', couplet: ['福如东海', '寿比南山'], side: -1, z: 8, hb: .7,
+    avatar: { skin: '#f6c9a0', hair: 'buns', hairColor: '#d8d8d8', eyes: 'happy', mouth: 'smile', outfit: '#7b3fa0', acc: 'none' },
+    lines: ['乖孙来啦！快进来吃年糕！', '怎么又瘦了？多吃点！', '读书累不累？身体最重要。', '外婆给你包了红包～'],
+    qs: [{ q: '乖孙，什么时候回来吃饭啊？', opts: [['今晚就回来！', '好好好，外婆煮你最爱吃的！', 3], ['最近比较忙…', '再忙也要吃饭啊，身体要紧。', 1], ['我现在不就在这里吗', '哈哈，对哦！快进来！', 2]] }] },
+  { id: 'ergu', name: '二姑', plaque: '二姑家', wall: '#f7e2c0', roof: '#8b1a1a', door: '#c0392b', couplet: ['岁岁平安', '年年有余'], side: 1, z: 14, hb: .25,
+    avatar: { skin: '#ffe0c4', hair: 'short', hairColor: '#5a1a1a', eyes: 'big', mouth: 'open', outfit: '#e86a92', acc: 'flower' },
+    lines: ['哎呀越来越好看了！', '吃多点肉干！', '你表哥今年升职了哦～'],
+    qs: [
+      { q: '哎呀长这么大了！有对象了没有？', opts: [['还没，在专心读书', '读书好！但也不要太挑哦～', 2], ['有啦有啦', '哦？几时带回来给二姑看看！', 1], ['二姑你吃橘子 🍊', '……好啦好啦不问了，哈哈！', 3]] },
+      { q: '几时毕业啊？出来要做什么工？', opts: [['明年，在找工了', '加油！二姑帮你问问朋友。', 2], ['还在想', '慢慢想，不要像你表哥换十份工。', 1], ['做网站，让大家线上拜年', '哇，那二姑以后不用出门了！', 3]] },
+      { q: '那……现在工资多少啊？', opts: [['够吃够用', '知足常乐，好！', 2], ['二姑你最近好像变年轻了', '真的吗？哈哈哈哈来多拿个红包！', 3], ['比表哥多一点', '……（二姑去厨房了）', 1]] }] },
+  { id: 'aming', name: '阿明', plaque: '阿明家', wall: '#eedcc0', roof: '#1f5a4a', door: '#1f7a6d', couplet: ['天增岁月', '人添福寿'], side: -1, z: -4, hb: .2,
+    avatar: { skin: '#e0a878', hair: 'short', hairColor: '#2b1d16', eyes: 'dot', mouth: 'open', outfit: '#2f5fb3', acc: 'shades' },
+    lines: ['Huat ah！新年快乐！', '来来来，打牌三缺一！', '我妈煮了一大锅咖喱，吃了才走！'],
+    qs: [{ q: '兄弟，今年 FYP 怎样？', opts: [['稳稳的', '厉害！开学请你喝奶茶！', 3], ['还在写 chapter 1', '……我也是，哈哈哈', 2], ['不要提了', '来，先吃块年糕冷静一下', 1]] }] },
+  { id: 'boss', name: '老板', plaque: '老板家', wall: '#f5e6c8', roof: '#6b4a00', door: '#8a5a00', couplet: ['财源广进', '生意兴隆'], side: 1, z: 2, hb: .5,
+    avatar: { skin: '#f6c9a0', hair: 'cap', hairColor: '#2b1d16', eyes: 'dot', mouth: 'smile', outfit: '#e8b33b', acc: 'none' },
+    lines: ['新年快乐！', '今年业绩就靠你啦！', '红包拿去，别说老板小气～'],
+    qs: [{ q: '初八记得回来上班哦！今年目标定了吗？', opts: [['业绩翻倍！', '好！红包加码！', 3], ['先把假放完…', '哈哈，也对，好好休息。', 2], ['老板我想加薪', '……我们初八再聊。', 1]] }] },
+  { id: 'dabo', name: '大伯', plaque: '大伯家', wall: '#efd9b5', roof: '#5a2a1a', door: '#9a3a1a', couplet: ['家和万事兴', '春满人间'], side: 1, z: -10, hb: .4,
+    avatar: { skin: '#e0a878', hair: 'short', hairColor: '#9a9a9a', eyes: 'dot', mouth: 'smile', outfit: '#1f5a4a', acc: 'none' },
+    lines: ['来来来，大伯家的肉干最好吃！', '读书要认真啊！', '大伯年轻时候啊……'],
+    qs: [
+      { q: '什么时候买房啊？', opts: [['在存首期中', '好！有计划就好！', 2], ['房价太高了大伯', '唉，年轻人真辛苦，红包加多一点', 3], ['大伯你家很大，我住你家', '哈哈哈哈，你这孩子！', 2]] },
+      { q: '现在有在存钱吗？', opts: [['每个月存一点', '不错不错！', 3], ['钱包比脸干净', '……大伯给你红包', 2], ['都拿去买奶茶了', '少喝点，伤身又伤钱！', 1]] }] }
+];
+const SHOP = [
+  { id: 'suit_caishen', cat: '服装', name: '财神爷套装', price: 388, icon: '🧧', suit: 'caishen' },
+  { id: 'suit_gold', cat: '服装', name: '金色新年套装', price: 688, icon: '✨', suit: 'gold' },
+  { id: 'suit_lion', cat: '服装', name: '舞狮服', price: 888, icon: '🦁', suit: 'lion' },
+  { id: 'suit_nian', cat: '服装', name: '年兽套装', price: 1288, icon: '👹', suit: 'nian' },
+  { id: 'suit_big', cat: '服装', name: '豪华财神套装', price: 2888, icon: '💰', suit: 'bigcaishen' },
+  { id: 'emo_gxfc', cat: '表情', name: '恭喜发财', price: 88, icon: '🙏', emote: 'gxfc' },
+  { id: 'emo_hby', cat: '表情', name: '红包雨', price: 188, icon: '🧧', emote: 'hby' },
+  { id: 'emo_fdc', cat: '表情', name: '发大财', price: 288, icon: '💰', emote: 'fdc' },
+  { id: 'emo_cs', cat: '表情', name: '财神附体', price: 688, icon: '🤑', emote: 'cs' },
+  { id: 'dec_lantern', cat: '家园', name: '大红灯笼', price: 100, icon: '🏮' },
+  { id: 'dec_ingot', cat: '家园', name: '金元宝', price: 188, icon: '🪙' },
+  { id: 'dec_orange', cat: '家园', name: '年桔', price: 288, icon: '🍊' },
+  { id: 'dec_caishen', cat: '家园', name: '财神像', price: 388, icon: '🧧' },
+  { id: 'dec_firework', cat: '家园', name: '烟花', price: 588, icon: '🎆' },
+  { id: 'dec_golddoor', cat: '家园', name: '黄金门', price: 888, icon: '🚪' }
+];
+const BASE_EMOTES = [['wave', '👋', '挥手'], ['bow', '🙇', '作揖'], ['jump', '🦘', '跳跳'], ['heart', '❤️', '比心']];
+const LEVELS = ['普通人家', '幸福之家', '福气之家', '财神之家', '年味豪宅'];
+const LV_NEED = [0, 1, 3, 5, 6]; // 拥有几件家园装饰升到这一级
+const DAY_REWARD = [10, 15, 20, 10, 30, 40, 50];
+// 春节日历：离除夕几天
+const EVE_DATE = new Date(2027, 1, 5);
+const FEST = {
+  10: ['🧹', '大扫除日', '今天上香、参拜福气 ×2', 'pray', 2], 7: ['🍬', '小年', '今天拜年必收红包', 'hbsure', 1],
+  5: ['🧧', '红包树长大', '今天红包树可以摇两次', 'tree2', 1], 2: ['🏮', '全村挂灯笼', '村里多了好多灯笼，烟花更多', 'firework', 1],
+  0: ['🎆', '除夕', '晚上 23:50 全村一起倒数跨年', 'eve', 1], [-1]: ['🧧', '大年初一', '拜年福气 ×2', 'bai', 2],
+  [-2]: ['🏠', '初二回娘家', '外婆家福气 ×2', 'waipo', 2], [-4]: ['💰', '初五迎财神', '财神爷整天都在村口', 'caishen', 1]
+};
+const WEEK = [
+  ['🦁', '舞狮日', '看舞狮福气 ×2', 'lion', 2], ['🎋', '求签日', '求签福气 ×2', 'qian', 2], ['🍊', '送橘日', '送橘子福气 ×3', 'orange', 3],
+  ['🧧', '红包日', '亲戚给红包的机会变高', 'hbsure', 1], ['🙏', '参拜日', '上香、参拜福气 ×2', 'pray', 2], ['🎆', '烟花日', '今晚烟花特别多', 'firework', 1], ['👵', '回家日', '外婆家福气 ×2', 'waipo', 2]
+];
+const ACH = [
+  ['first_bai', '🧧', '拜年新手', '完成第一次拜年', s => [s.bai, 1], 20],
+  ['streak7', '🏮', '年味十足', '连续签到 7 天', () => [checkin.streak, 7], 100],
+  ['hb10', '🤑', '红包收割机', '打开 10 个红包', s => [s.hb, 10], 88],
+  ['msg20', '❤️', '人见人爱', '送出 20 条祝福', s => [s.msgs, 20], 88],
+  ['waipo10', '👵', '外婆的乖孙', '拜访外婆 10 次', s => [s.waipo, 10], 66],
+  ['fu10k', '💰', '财神认证', '累计获得 10,000 福气', s => [s.fuEarned, 10000], 288],
+  ['lion10', '🦁', '舞狮大师', '看 10 次舞狮', s => [s.lion, 10], 88],
+  ['house5', '🏠', '村里首富', '家园达到 Lv.5', () => [houseLevel(), 5], 288],
+  ['nian1', '🐲', '年兽克星', '赶走一次年兽', s => [s.nian, 1], 120],
+  ['send1', '💌', '有福同享', '给朋友发一个红包', s => [s.sentHb, 1], 30],
+  ['photo1', '📸', '春节留影', '拍一张我的春节', s => [s.photo, 1], 20],
+  ['relatives', '😅', '亲戚应付大师', '回答完所有亲戚的问题', s => [s.qsDone, 5], 120],
+  ['inside5', '🚪', '串门达人', '走进 5 户人家里拜年', s => [s.inside.length, 5], 66]
+];
+const PERSONA = {
+  rich: ['🤑', '暴富型打工人', '发财、好运、少被催婚'], zen: ['🧘', '佛系亲戚型', '躺平、吃好、不比较'],
+  hb: ['🧧', '红包收割机', '收红包、收红包、收红包'], party: ['🎉', '年味气氛组', '放鞭炮、贴春联、全场最嗨'], waipo: ['👵', '外婆最爱的乖孙', '回家吃饭、多吃两碗、平安健康']
+};
+const QUIZ = [
+  ['除夕晚上你最可能在？', [['数红包', 'hb'], ['帮外婆包饺子', 'waipo'], ['带头放烟花', 'party'], ['躺沙发刷手机', 'zen']]],
+  ['亲戚问你工资多少？', [['比去年多一点点～', 'rich'], ['够吃够用', 'zen'], ['阿姨你吃橘子', 'party'], ['外婆说我最棒', 'waipo']]],
+  ['收到红包第一件事？', [['马上拆', 'hb'], ['存起来投资', 'rich'], ['拍照发 IG', 'party'], ['交给妈妈保管', 'waipo']]],
+  ['新年愿望是？', [['暴富', 'rich'], ['身体健康', 'waipo'], ['平安就好', 'zen'], ['红包多多', 'hb']]],
+  ['年夜饭你负责？', [['吃', 'zen'], ['气氛', 'party'], ['夹菜给外婆', 'waipo'], ['抢最后一个鸡腿', 'hb']]]
+];
+
+// ===================== 状态 =====================
+let me = store.get('me', null);
+const firstTime = !me;
+if (!me) { me = { id: rid(), name: rand(NAMES), avatar: randomAvatar(), couplet: rand(COUPLETS), fu: 0 }; store.set('me', me); }
+let friends = store.get('friends', []);
+let msgs = store.get('msgs', {});
+let inv = store.get('inv', { owned: [], suit: null, off: [] });
+let stats = Object.assign({ bai: 0, hb: 0, msgs: 0, waipo: 0, fuEarned: 0, lion: 0, nian: 0, sentHb: 0, photo: 0, qsDone: 0, houses: [], inside: [] }, store.get('stats', {}));
+let achDone = store.get('ach', []);
+let onb = store.get('onb', firstTime ? 0 : 99);
+let daily = store.get('daily', null);
+if (!daily || daily.date !== todayStr()) daily = { date: todayStr(), bai: [], qian: 0, lion: 0, chest: false, visitors: [], tree: 0 };
+let checkin = store.get('checkin', { last: '', streak: 0 });
+let claimed = store.get('claimed', []);
+let qState = store.get('qState', {});
+let spawnAt = null, pendingPacket = null;
+const saveAll = () => { store.set('me', me); store.set('stats', stats); store.set('daily', daily); store.set('inv', inv); store.set('qState', qState); };
+const owns = id => inv.owned.includes(id);
+function houseLevel() { const n = SHOP.filter(i => i.cat === '家园' && owns(i.id)).length; let lv = 1; LV_NEED.forEach((need, i) => { if (n >= need) lv = i + 1; }); return lv; }
+let achBusy = false;
+function addFu(n) {
+  me.fu = Math.max(0, (me.fu || 0) + n); if (n > 0) stats.fuEarned += n;
+  saveAll(); $('#fuNum').textContent = me.fu.toLocaleString(); if ($('#shopFu')) $('#shopFu').textContent = me.fu.toLocaleString();
+  checkAch();
+}
+function spendFu(n) { if (me.fu < n) { toast(`福气不够，还差 ${n - me.fu}`); return false; } addFu(-n); return true; }
+// 今天的主题
+function daysToEve() { const d = new Date(); return Math.round((EVE_DATE - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); }
+function todayTheme() { const k = daysToEve(); return FEST[k] || WEEK[new Date().getDay()]; }
+const boost = kind => { const t = todayTheme(); return t[3] === kind ? t[4] : 1; };
+// 年度记忆
+function snapshotYear() { const y = store.get('years', {}); y['2027'] = { fu: me.fu, bai: stats.bai, hb: stats.hb, msgs: stats.msgs, lv: houseLevel(), houses: stats.houses.length }; store.set('years', y); }
+
+// 链接：朋友的家 / 红包
+(function readHash() {
+  const h = location.hash;
+  const m = h.match(/home=([\w-]+)/), p = h.match(/hb=([\w-]+)/);
+  try {
+    if (m) {
+      const f = dec(m[1]);
+      if (f && f.id && f.n && f.a && f.id !== me.id) { friends = friends.filter(x => x.id !== f.id); friends.unshift(f); friends = friends.slice(0, 6); store.set('friends', friends); spawnAt = f.id; }
+    }
+    if (p) { const pk = dec(p[1]); if (pk && pk.i && pk.a) pendingPacket = pk; }
+  } catch (e) { setTimeout(() => toast('这个链接好像坏了'), 800); }
+  if (m || p) history.replaceState(null, '', location.pathname + location.search);
+})();
+addEventListener('hashchange', () => location.reload());
+
+// ===================== 3D 基础 =====================
+const canvas = $('#c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 62 : 50; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+const FONT = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+scene.background = canvasTex(4, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3d2466'); gr.addColorStop(.45, '#c4577a'); gr.addColorStop(.75, '#ff9a76'); gr.addColorStop(1, '#ffd3a0'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+scene.fog = new THREE.Fog(0xf2a585, 40, 120);
+scene.add(new THREE.HemisphereLight(0xffe3c2, 0x8a4a3a, 1.6));
+const sun = new THREE.DirectionalLight(0xfff0dd, 2.0);
+sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 70 }); sun.shadow.bias = -0.0008;
+scene.add(sun, sun.target);
+const grad = new THREE.DataTexture(new Uint8Array([165, 215, 255]), 3, 1, THREE.RedFormat); grad.needsUpdate = true; grad.minFilter = grad.magFilter = THREE.NearestFilter;
+const matCache = {}, basicCache = {};
+const M = c => matCache[c] || (matCache[c] = new THREE.MeshToonMaterial({ color: c, gradientMap: grad }));
+const B = c => basicCache[c] || (basicCache[c] = new THREE.MeshBasicMaterial({ color: c }));
+function mesh(geo, mat, x = 0, y = 0, z = 0, shadow = true) { const m = new THREE.Mesh(geo, typeof mat === 'string' ? M(mat) : mat); m.position.set(x, y, z); if (shadow) { m.castShadow = true; m.receiveShadow = true; } return m; }
+function plane(w, h, tex, x, y, z) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .3 })); m.position.set(x, y, z); return m; }
+function roofGeo(w, d, h) { const s = new THREE.Shape(); s.moveTo(-d / 2, 0); s.lineTo(0, h); s.lineTo(d / 2, 0); s.lineTo(-d / 2, 0); const g = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }); g.translate(0, 0, -w / 2); g.rotateY(Math.PI / 2); return g; }
+const plaqueTex = text => canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#3a0a10'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8b33b'; g.lineWidth = 10; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#ffd36b'; g.font = `bold ${Math.min(72, 430 / [...text].length)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 4); });
+const coupletTex = text => canvasTex(96, 420, (g, w, h) => { g.fillStyle = '#d0142c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8b33b'; g.lineWidth = 4; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#ffd36b'; const n = [...text].length, step = (h - 40) / n; g.font = `bold ${Math.min(62, step * .8)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; [...text].forEach((ch, i) => g.fillText(ch, w / 2, 20 + step * (i + .5))); });
+const FU_TEX = canvasTex(256, 256, (g, w, h) => { g.translate(w / 2, h / 2); g.rotate(Math.PI / 4); g.fillStyle = '#e0182f'; g.fillRect(-84, -84, 168, 168); g.strokeStyle = '#ffd36b'; g.lineWidth = 8; g.strokeRect(-76, -76, 152, 152); g.rotate(-Math.PI / 4 + Math.PI); g.fillStyle = '#ffd36b'; g.font = `900 120px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('福', 0, 6); });
+const WIN_TEX = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#ffcf7a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#7a3a1a'; g.lineWidth = 12; g.strokeRect(6, 6, w - 12, h - 12); g.lineWidth = 6; for (const p of [43, 85]) { g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.moveTo(0, p); g.lineTo(w, p); g.stroke(); } });
+const SIGN = (text, bg = '#6b3f24') => canvasTex(320, 96, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8b33b'; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#ffd36b'; g.font = `bold ${Math.min(50, 280 / [...text].length * 1.6)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 3); });
+const DOT_TEX = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.4, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+
+// ===================== 人物（含商店服装） =====================
+const SUIT_COLOR = { caishen: '#c8102e', gold: '#e8b33b', lion: '#e0182f', nian: '#d9531e', bigcaishen: '#e8b33b' };
+function ingotMesh(s = 1) { const g = new THREE.Group(); const b = mesh(new THREE.CylinderGeometry(.35 * s, .25 * s, .2 * s, 16), '#f5b700'); b.scale.z = .6; g.add(b); const t = mesh(new THREE.SphereGeometry(.2 * s, 12, 8), '#ffd36b', 0, .12 * s, 0); t.scale.set(1, .7, .7); g.add(t); return g; }
+function buildChibi(a0, suit) {
+  const a = suit ? { ...a0, outfit: SUIT_COLOR[suit] } : a0;
+  const rig = new THREE.Group(), P = {};
+  for (const s of [-1, 1]) {
+    const pv = new THREE.Group(); pv.position.set(s * .12, .42, 0);
+    pv.add(mesh(new THREE.CapsuleGeometry(.085, .2, 4, 8), '#3a0a10', 0, -.2, 0));
+    const shoe = mesh(new THREE.SphereGeometry(.11, 12, 8), '#1a0508', 0, -.4, .04); shoe.scale.set(1, .6, 1.4); pv.add(shoe);
+    rig.add(pv); P[s < 0 ? 'legR' : 'legL'] = pv;
+  }
+  const up = new THREE.Group(); up.position.y = .42; rig.add(up); P.upper = up;
+  up.add(mesh(new THREE.CylinderGeometry(.24, .34, .56, 20), a.outfit, 0, .28, 0));
+  up.add(mesh(new THREE.CylinderGeometry(.347, .347, .05, 20), '#e8b33b', 0, .03, 0));
+  const collar = mesh(new THREE.TorusGeometry(.17, .03, 8, 20), '#e8b33b', 0, .55, 0); collar.rotation.x = Math.PI / 2; up.add(collar);
+  [[.42, .265], [.3, .29], [.18, .315]].forEach(([y, z]) => up.add(mesh(new THREE.SphereGeometry(.028, 8, 6), B('#ffd36b'), 0, y, z, false)));
+  for (const s of [-1, 1]) {
+    const pv = new THREE.Group(); pv.position.set(s * .27, .5, 0);
+    pv.add(mesh(new THREE.CapsuleGeometry(.065, .2, 4, 8), a.outfit, 0, -.16, 0));
+    pv.add(mesh(new THREE.SphereGeometry(.075, 12, 8), a.skin, 0, -.33, 0));
+    up.add(pv); P[s < 0 ? 'armR' : 'armL'] = pv;
+  }
+  const inc = new THREE.Group(); inc.position.set(0, .3, .5); inc.visible = false;
+  for (const dx of [-.05, 0, .05]) { inc.add(mesh(new THREE.CylinderGeometry(.012, .012, .5, 6), '#a0522d', dx, .2, 0, false)); inc.add(mesh(new THREE.SphereGeometry(.022, 6, 6), B('#ff5a1f'), dx, .46, 0, false)); }
+  up.add(inc); P.inc = inc;
+  const hd = new THREE.Group(); hd.position.y = .9; up.add(hd); P.head = hd;
+  hd.add(mesh(new THREE.SphereGeometry(.4, 32, 24), a.skin));
+  const ink = B('#2b1d16');
+  for (const s of [-1, 1]) {
+    if (a.eyes === 'dot') hd.add(mesh(new THREE.SphereGeometry(.045, 10, 8), ink, s * .14, .02, .36, false));
+    else if (a.eyes === 'big') { hd.add(mesh(new THREE.SphereGeometry(.07, 12, 10), ink, s * .14, .02, .34, false)); hd.add(mesh(new THREE.SphereGeometry(.024, 8, 6), B('#ffffff'), s * .14 + .025, .05, .405, false)); }
+    else hd.add(mesh(new THREE.TorusGeometry(.05, .014, 6, 12, Math.PI), ink, s * .14, 0, .375, false));
+    const ck = mesh(new THREE.SphereGeometry(.07, 10, 8), new THREE.MeshBasicMaterial({ color: '#ff8a9a', transparent: true, opacity: .65 }), s * .24, -.1, .3, false); ck.scale.set(1, .6, .4); hd.add(ck);
+  }
+  const red = B('#a3122a');
+  if (a.mouth === 'smile') { const m = mesh(new THREE.TorusGeometry(.06, .014, 6, 12, Math.PI), red, 0, -.11, .385, false); m.rotation.z = Math.PI; hd.add(m); }
+  else if (a.mouth === 'open') { const m = mesh(new THREE.SphereGeometry(.07, 12, 8), red, 0, -.14, .36, false); m.scale.set(1, .8, .5); hd.add(m); }
+  else for (const s of [-1, 1]) { const m = mesh(new THREE.TorusGeometry(.035, .012, 6, 10, Math.PI), red, s * .035, -.12, .385, false); m.rotation.z = Math.PI; hd.add(m); }
+  const H = a.hairColor;
+  const cap = () => { const c = mesh(new THREE.SphereGeometry(.43, 32, 16, 0, Math.PI * 2, 0, 1.3), H); c.rotation.x = -.4; return c; };
+  const hatSuit = suit && suit !== 'gold';
+  if (!hatSuit) {
+    if (a.hair === 'short') hd.add(cap());
+    if (a.hair === 'buns') { hd.add(cap()); for (const s of [-1, 1]) { hd.add(mesh(new THREE.SphereGeometry(.16, 14, 10), H, s * .28, .32, -.06)); hd.add(mesh(new THREE.SphereGeometry(.05, 8, 6), B('#e0182f'), s * .2, .3, .1, false)); } }
+    if (a.hair === 'long') { hd.add(cap()); const b = mesh(new THREE.SphereGeometry(.45, 24, 16), H, 0, -.2, -.17); b.scale.set(1, 1.25, .75); hd.add(b); }
+    if (a.hair === 'cap') { const g = new THREE.Group(); g.rotation.x = -.2; g.add(mesh(new THREE.SphereGeometry(.43, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), '#7a0010', 0, .04, 0)); g.add(mesh(new THREE.CylinderGeometry(.44, .44, .07, 24), '#3a0a10', 0, .06, 0)); g.add(mesh(new THREE.SphereGeometry(.055, 8, 6), '#e0182f', 0, .48, 0)); hd.add(g); }
+  } else hd.add(cap());
+  if (a.acc === 'shades' && !hatSuit) { for (const s of [-1, 1]) hd.add(mesh(new THREE.BoxGeometry(.15, .1, .03), B('#111111'), s * .14, .03, .39, false)); hd.add(mesh(new THREE.BoxGeometry(.08, .02, .02), B('#111111'), 0, .05, .4, false)); }
+  if (a.acc === 'flower' && !hatSuit) { const f = new THREE.Group(); f.position.set(.3, .3, .14); for (let i = 0; i < 5; i++) { const ang = i / 5 * Math.PI * 2; f.add(mesh(new THREE.SphereGeometry(.055, 8, 6), B('#ff8fb1'), Math.cos(ang) * .07, Math.sin(ang) * .07, 0, false)); } f.add(mesh(new THREE.SphereGeometry(.045, 8, 6), B('#ffd36b'), 0, 0, .02, false)); hd.add(f); }
+  // 服装的帽子和道具
+  if (suit === 'caishen' || suit === 'bigcaishen') {
+    const big = suit === 'bigcaishen', hc = big ? '#e8b33b' : '#3a0a10';
+    const hat = new THREE.Group(); hat.position.y = .3; hat.rotation.x = -.15;
+    hat.add(mesh(new THREE.CylinderGeometry(.3, .38, .35, 20), hc, 0, .12, 0));
+    hat.add(mesh(new THREE.CylinderGeometry(.42, .42, .06, 20), big ? '#c8102e' : '#e8b33b', 0, -.04, 0));
+    for (const s of [-1, 1]) { const w = mesh(new THREE.BoxGeometry(.4, .07, .14), big ? '#c8102e' : '#e8b33b', s * .5, .2, 0); w.rotation.z = s * .25; hat.add(w); }
+    hat.add(mesh(new THREE.SphereGeometry(.07, 10, 8), B('#ffd36b'), 0, .14, .33, false));
+    hd.add(hat);
+    const beard = mesh(new THREE.ConeGeometry(.12, .32, 10), '#1a1a1a', 0, -.38, .26); beard.rotation.x = Math.PI; hd.add(beard);
+    if (big) { const ing = ingotMesh(.6); ing.position.set(0, -.36, .06); P.armR.add(ing); }
+  }
+  if (suit === 'gold') { const crown = mesh(new THREE.TorusGeometry(.38, .045, 8, 24), '#ffd36b', 0, .26, -.04); crown.rotation.x = Math.PI / 2 - .3; hd.add(crown); }
+  if (suit === 'lion') {
+    const hood = mesh(new THREE.SphereGeometry(.47, 24, 16, 0, Math.PI * 2, 0, 1.45), '#e0182f'); hood.rotation.x = -.5; hd.add(hood);
+    for (const s of [-1, 1]) { hd.add(mesh(new THREE.SphereGeometry(.1, 10, 8), B('#ffffff'), s * .16, .4, .2, false)); hd.add(mesh(new THREE.SphereGeometry(.05, 8, 6), B('#111111'), s * .16, .42, .29, false)); const ear = mesh(new THREE.ConeGeometry(.08, .2, 8), '#e8b33b', s * .36, .36, -.05); ear.rotation.z = -s * .5; hd.add(ear); }
+    hd.add(mesh(new THREE.ConeGeometry(.06, .2, 8), '#ffd36b', 0, .56, .05));
+    for (let i = -2; i <= 2; i++) hd.add(mesh(new THREE.SphereGeometry(.06, 8, 6), '#ffffff', i * .1, .22, .38));
+  }
+  if (suit === 'nian') {
+    for (const s of [-1, 1]) { const h2 = mesh(new THREE.ConeGeometry(.08, .32, 10), '#ffd36b', s * .22, .42, 0); h2.rotation.z = -s * .35; hd.add(h2); const f = mesh(new THREE.ConeGeometry(.025, .08, 6), B('#ffffff'), s * .05, -.19, .37, false); f.rotation.x = Math.PI; hd.add(f); }
+    const mane = mesh(new THREE.TorusGeometry(.4, .1, 8, 20), '#2f7a3a', 0, -.05, -.05); mane.rotation.x = Math.PI / 2; hd.add(mane);
+  }
+  rig.traverse(o => { if (o.isMesh) o.receiveShadow = false; });
+  return { rig, P };
+}
+
+const labels = $('#labels'), charas = [];
+class Chara {
+  constructor(avatar, name, kind = '', suit = null) {
+    this.root = new THREE.Group(); scene.add(this.root);
+    this.speed = 0; this.phase = 0; this.t = Math.random() * 10; this.action = null; this.targetYaw = null;
+    this.tag = document.createElement('div'); this.tag.className = 'tag ' + kind; this.tag.textContent = name; labels.appendChild(this.tag);
+    this.bub = document.createElement('div'); this.bub.className = 'bub'; this.bub.hidden = true; labels.appendChild(this.bub);
+    this.setAvatar(avatar, suit); charas.push(this);
+  }
+  setAvatar(a, suit) { if (this.rig) this.root.remove(this.rig); const { rig, P } = buildChibi(a, suit); rig.scale.setScalar(1.05); this.rig = rig; this.P = P; this.root.add(rig); this.avatar = a; }
+  setName(n) { this.tag.textContent = n; }
+  say(text, ms = 2800, big = false) { this.bub.textContent = text; this.bub.className = 'bub' + (big ? ' big' : ''); this.bub.hidden = false; clearTimeout(this._bt); this._bt = setTimeout(() => this.bub.hidden = true, ms); }
+  play(a, d) { this.action = a; this.at = 0; this.ad = d; }
+  faceTo(x, z) { this.targetYaw = Math.atan2(x - this.root.position.x, z - this.root.position.z); }
+  get pos() { return this.root.position; }
+  remove() { scene.remove(this.root); this.tag.remove(); this.bub.remove(); charas.splice(charas.indexOf(this), 1); }
+  update(dt) {
+    this.t += dt;
+    const P = this.P, mv = this.speed > .1;
+    if (mv) this.phase += dt * (4 + this.speed * 2);
+    const sw = mv ? Math.sin(this.phase) * .75 : 0;
+    P.legL.rotation.x = sw; P.legR.rotation.x = -sw;
+    P.armL.rotation.set(-sw * .7, 0, .25); P.armR.rotation.set(sw * .7, 0, -.25);
+    P.upper.rotation.set(0, 0, 0);
+    P.upper.position.y = .42 + (mv ? Math.abs(Math.sin(this.phase)) * .05 : Math.sin(this.t * 2.2) * .01);
+    P.head.rotation.set(0, 0, mv ? 0 : Math.sin(this.t * 1.3) * .05);
+    P.inc.visible = false;
+    let jy = 0;
+    if (this.action) {
+      this.at += dt; const k = Math.min(1, this.at / this.ad), A = this.action;
+      if (A === 'bow' || A === 'bow3' || A === 'hold') { P.armL.rotation.set(-1.25, 0, -.38); P.armR.rotation.set(-1.25, 0, .38); P.upper.rotation.x = Math.max(0, Math.sin(k * (A === 'bow' ? 1 : 3) * Math.PI)) * .45; if (A === 'hold') P.inc.visible = true; }
+      else if (A === 'wave') P.armR.rotation.set(0, 0, -2.6 + Math.sin(this.at * 14) * .35);
+      else if (A === 'jump') { jy = Math.abs(Math.sin(k * Math.PI * 2)) * .5; P.armL.rotation.set(0, 0, 2.4); P.armR.rotation.set(0, 0, -2.4); }
+      else if (A === 'heart') { P.armL.rotation.set(-.3, 0, 2.7); P.armR.rotation.set(-.3, 0, -2.7); }
+      else if (A === 'throw') P.armR.rotation.set(-2.4 * Math.sin(k * Math.PI), 0, -.25);
+      else if (A === 'hit') { P.armR.rotation.set(-2.6 * Math.abs(Math.sin(k * Math.PI * 3)), 0, -.25); P.armL.rotation.set(-1.2, 0, .3); }
+      if (k >= 1) this.action = null;
+    }
+    this.rig.position.y = jy;
+    if (this.targetYaw != null) this.root.rotation.y += angDiff(this.root.rotation.y, this.targetYaw) * Math.min(1, dt * 10);
+  }
+}
+
+// ===================== 场景 =====================
+const colliders = [], zones = [], swingers = [];
+const Y = new THREE.Vector3(0, 1, 0);
+const addBox = (x, z, hx, hz) => colliders.push({ x, z, hx, hz });
+function lanternMesh(r = .3) {
+  const g = new THREE.Group(); const s = mesh(new THREE.SphereGeometry(r, 16, 12), B('#ff2a2a'), 0, 0, 0, false); s.scale.y = 1.15; g.add(s);
+  g.add(mesh(new THREE.CylinderGeometry(r * .5, r * .5, r * .18, 12), B('#e8b33b'), 0, r * 1.15, 0, false)); g.add(mesh(new THREE.CylinderGeometry(r * .5, r * .5, r * .18, 12), B('#e8b33b'), 0, -r * 1.15, 0, false));
+  g.add(mesh(new THREE.CylinderGeometry(r * .06, r * .06, r * 1.1, 6), B('#e8b33b'), 0, -r * 1.7, 0, false)); return g;
+}
+function orangeTree(s = 1) {
+  const g = new THREE.Group(); g.scale.setScalar(s);
+  g.add(mesh(new THREE.CylinderGeometry(.32, .26, .45, 12), '#8a4b20', 0, .22, 0)); g.add(mesh(new THREE.SphereGeometry(.55, 14, 10), '#2f7a3a', 0, 1.0, 0));
+  for (let i = 0; i < 7; i++) { const a = i * 2.4, h = .8 + (i % 3) * .18; g.add(mesh(new THREE.SphereGeometry(.085, 8, 6), '#ff9a1a', Math.cos(a) * .5, h, Math.sin(a) * .5, false)); }
+  return g;
+}
+function makeHouse(h) {
+  const g = new THREE.Group(), R = {};
+  g.add(mesh(new THREE.BoxGeometry(7.4, .3, 6.4), '#9a7048', 0, .15, 0));
+  g.add(mesh(new THREE.BoxGeometry(6.6, 3.2, 5.2), h.wall, 0, 1.9, 0));
+  g.add(mesh(new THREE.BoxGeometry(7.6, .2, 6.4), '#e8b33b', 0, 3.5, 0));
+  R.roof = mesh(roofGeo(7.6, 6.6, 2.0), h.roof, 0, 3.6, 0); g.add(R.roof);
+  g.add(mesh(new THREE.BoxGeometry(7.9, .2, .2), '#e8b33b', 0, 5.6, 0));
+  R.frame = mesh(new THREE.BoxGeometry(2.4, 2.6, .1), '#3a0a10', 0, 1.6, 2.62); g.add(R.frame);
+  R.doors = [];
+  for (const s of [-1, 1]) {
+    const d = mesh(new THREE.BoxGeometry(1.05, 2.45, .12), h.door, s * .54, 1.55, 2.68); g.add(d); R.doors.push(d);
+    g.add(mesh(new THREE.SphereGeometry(.07, 8, 6), '#e8b33b', s * .15, 1.45, 2.77));
+    g.add(plane(.42, 1.9, coupletTex(h.couplet[s < 0 ? 0 : 1]), s * 1.55, 1.65, 2.62));
+    g.add(plane(1.3, 1.3, WIN_TEX, s * 2.5, 1.9, 2.61));
+    const L = lanternMesh(); L.position.set(s * 2.4, 2.9, 3.0); g.add(L); swingers.push(L);
+    const T = orangeTree(); T.position.set(s * 3.0, .3, 3.5); g.add(T);
+  }
+  g.add(plane(.95, .95, FU_TEX, 0, 2.05, 2.76));
+  R.plaque = plane(2.2, .55, plaqueTex(h.plaque), 0, 3.15, 2.63); g.add(R.plaque);
+  g.add(mesh(new THREE.BoxGeometry(2.6, .15, .6), '#9a7048', 0, .075, 3.5));
+  return { g, R };
+}
+function placeHouse(h, side, z, kind) {
+  const { g, R } = makeHouse(h);
+  const cx = side * 10, rot = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+  g.position.set(cx, 0, z); g.rotation.y = rot; scene.add(g);
+  const toW = (lx, lz) => new THREE.Vector3(lx, 0, lz).applyAxisAngle(Y, rot).add(new THREE.Vector3(cx, 0, z));
+  addBox(cx, z, 2.8, 3.7);
+  for (const s of [-1, 1]) { const t = toW(s * 3, 3.5); addBox(t.x, t.z, .45, .45); }
+  const zone = { key: h.id, kind, pos: toW(0, 4.9), r: 2.6, title: h.plaque, h, house: g, R, toW };
+  if (kind !== 'home') { const host = new Chara(h.avatar, h.name, 'npc'); host.root.position.copy(toW(1.6, 3.9)); host.root.rotation.y = rot; host.homeYaw = rot; host.homePos = host.root.position.clone(); zone.host = host; zone.hostOut = host.homePos.clone(); zone.hostYaw = rot; }
+  zones.push(zone);
+  return zone;
+}
+function makeTemple() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(13, .6, 9.5), '#b8875a', 0, .3, 0)); g.add(mesh(new THREE.BoxGeometry(11, .3, 1.4), '#9a7048', 0, .15, 5.4));
+  g.add(mesh(new THREE.BoxGeometry(11, 4, .4), '#8b1a1a', 0, 2.6, -3.8));
+  for (const s of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(.4, 4, 7.6), '#8b1a1a', s * 5.3, 2.6, 0));
+  for (const x of [-4.6, -2.3, 2.3, 4.6]) { g.add(mesh(new THREE.CylinderGeometry(.25, .28, 4, 16), '#c8102e', x, 2.6, 3.6)); g.add(mesh(new THREE.CylinderGeometry(.38, .38, .25, 16), '#e8b33b', x, .72, 3.6)); }
+  g.add(mesh(new THREE.BoxGeometry(14, .25, 10), '#e8b33b', 0, 4.6, 0)); g.add(mesh(roofGeo(14, 10.4, 2.4), '#a3121f', 0, 4.7, 0));
+  g.add(mesh(new THREE.BoxGeometry(8, 1.4, 5.5), '#8b1a1a', 0, 6.4, 0)); g.add(mesh(new THREE.BoxGeometry(9.4, .2, 7), '#e8b33b', 0, 7.1, 0)); g.add(mesh(roofGeo(9.6, 7.2, 1.8), '#a3121f', 0, 7.2, 0));
+  g.add(mesh(new THREE.BoxGeometry(10.2, .25, .25), '#e8b33b', 0, 9.0, 0)); g.add(mesh(new THREE.SphereGeometry(.38, 16, 12), B('#ffd36b'), 0, 9.4, 0, false));
+  for (const s of [-1, 1]) { const c = mesh(new THREE.TorusGeometry(.45, .13, 8, 16, Math.PI * 1.3), '#e8b33b', s * 5.1, 9.4, 0); c.rotation.y = Math.PI / 2; g.add(c); }
+  g.add(plane(3.2, .8, plaqueTex('福安宫'), 0, 4.15, 3.92));
+  g.add(mesh(new THREE.BoxGeometry(3.2, 1, 1.2), '#7a1f1f', 0, 1.1, -2.6));
+  const tube = new THREE.Group(); tube.position.set(.9, 1.6, -2.6); tube.add(mesh(new THREE.CylinderGeometry(.18, .18, .45, 12), '#c8102e'));
+  for (let i = 0; i < 6; i++) tube.add(mesh(new THREE.CylinderGeometry(.015, .015, .4, 4), '#d9a85a', (i % 3 - 1) * .06, .3, (i < 3 ? -1 : 1) * .05, false));
+  g.add(tube);
+  for (const s of [-1, 1]) { g.add(mesh(new THREE.CylinderGeometry(.06, .06, .5, 8), '#c8102e', s * 1.35, 1.85, -2.6)); g.add(mesh(new THREE.SphereGeometry(.06, 8, 6), B('#ffcc33'), s * 1.35, 2.15, -2.6, false)); }
+  g.add(plane(2, 2, FU_TEX, 0, 3, -3.55));
+  for (const s of [-1, 1]) { const L = lanternMesh(.42); L.position.set(s * 3.4, 3.7, 4.3); g.add(L); swingers.push(L); }
+  return g;
+}
+const incensePot = new THREE.Group();
+function makeBurner() {
+  const g = new THREE.Group();
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; g.add(mesh(new THREE.CylinderGeometry(.08, .1, .5, 8), '#6b4a1a', Math.cos(a) * .45, .25, Math.sin(a) * .45)); }
+  g.add(mesh(new THREE.CylinderGeometry(.75, .55, .7, 20), '#8a6a2a', 0, .8, 0));
+  const rim = mesh(new THREE.TorusGeometry(.75, .07, 8, 24), '#c9a24a', 0, 1.15, 0); rim.rotation.x = Math.PI / 2; g.add(rim);
+  g.add(mesh(new THREE.CylinderGeometry(.68, .68, .05, 20), '#5a4a3a', 0, 1.12, 0));
+  incensePot.position.y = 1.12; g.add(incensePot);
+  return g;
+}
+function addIncense(n = 3) { for (let i = 0; i < n; i++) { const s = new THREE.Group(); s.position.set((Math.random() - .5) * .9, 0, (Math.random() - .5) * .9); s.rotation.z = (Math.random() - .5) * .2; s.add(mesh(new THREE.CylinderGeometry(.015, .015, .7, 5), '#a0522d', 0, .35, 0, false)); s.add(mesh(new THREE.SphereGeometry(.025, 6, 6), B('#ff5a1f'), 0, .7, 0, false)); incensePot.add(s); } }
+function makeLion() {
+  const g = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group();
+  body.add(mesh(new THREE.BoxGeometry(.9, .7, 1.6), '#e8b33b', 0, .75, -.5));
+  for (const y of [.62, .9]) body.add(mesh(new THREE.BoxGeometry(.93, .1, 1.62), '#c8102e', 0, y, -.5));
+  body.add(mesh(new THREE.SphereGeometry(.2, 10, 8), '#ffffff', 0, .95, -1.35));
+  for (const [x, z] of [[-.28, -.05], [.28, -.05], [-.28, -1.0], [.28, -1.0]]) { body.add(mesh(new THREE.CylinderGeometry(.09, .09, .45, 8), '#c8102e', x, .22, z)); body.add(mesh(new THREE.SphereGeometry(.1, 8, 6), '#ffffff', x, .03, z + .05)); }
+  head.position.set(0, 1.05, .45);
+  head.add(mesh(new THREE.BoxGeometry(1, .85, .8), '#c8102e')); head.add(mesh(new THREE.BoxGeometry(.92, .48, .1), '#e8b33b', 0, -.02, .41));
+  for (const s of [-1, 1]) {
+    head.add(mesh(new THREE.SphereGeometry(.15, 12, 10), B('#ffffff'), s * .24, .14, .44, false)); head.add(mesh(new THREE.SphereGeometry(.075, 10, 8), B('#111111'), s * .24, .14, .57, false));
+    head.add(mesh(new THREE.BoxGeometry(.32, .09, .1), '#ffffff', s * .24, .33, .43));
+    const ear = mesh(new THREE.ConeGeometry(.12, .3, 8), '#e8b33b', s * .5, .38, 0); ear.rotation.z = -s * .6; head.add(ear);
+  }
+  head.add(mesh(new THREE.ConeGeometry(.1, .38, 8), '#ffd36b', 0, .6, .1));
+  const mirror = mesh(new THREE.CylinderGeometry(.1, .1, .03, 12), B('#fff3c4'), 0, .36, .43, false); mirror.rotation.x = Math.PI / 2; head.add(mirror);
+  head.add(mesh(new THREE.BoxGeometry(.62, .16, .2), '#7a0010', 0, -.3, .38));
+  for (let i = -2; i <= 2; i++) head.add(mesh(new THREE.SphereGeometry(.07, 8, 6), '#ffffff', i * .13, -.46, .38));
+  g.add(body, head);
+  return { g, head, body, t: 0 };
+}
+function makeTree() {
+  const g = new THREE.Group(), packets = [];
+  g.add(mesh(new THREE.CylinderGeometry(.3, .45, 3, 10), '#8a4b20', 0, 1.5, 0));
+  for (const [x, y, z, r] of [[0, 3.4, 0, 1.8], [-1.1, 2.9, .3, 1.2], [1.1, 2.9, -.2, 1.25], [0, 2.9, 1, 1.1]]) g.add(mesh(new THREE.SphereGeometry(r, 16, 12), '#2f7a3a', x, y, z));
+  for (let i = 0; i < 14; i++) {
+    const a = i / 14 * Math.PI * 2, r = 1.55 + (i % 3) * .2, y = 2.05 + (i % 4) * .18;
+    const p = new THREE.Group(); p.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    p.add(mesh(new THREE.CylinderGeometry(.01, .01, .3, 4), B('#e8b33b'), 0, .15, 0, false)); p.add(mesh(new THREE.BoxGeometry(.24, .32, .05), '#e0182f', 0, -.15, 0));
+    p.rotation.y = -a; g.add(p); packets.push(p);
+  }
+  g.add(plane(1.6, .5, SIGN('红包树'), 0, .9, 1.7)); g.add(mesh(new THREE.CylinderGeometry(.05, .05, .9, 6), '#6b3f24', 0, .45, 1.65));
+  return { g, packets, t: 0 };
+}
+function makeNian() {
+  const g = new THREE.Group(), head = new THREE.Group();
+  const body = mesh(new THREE.SphereGeometry(1, 20, 16), '#d9531e', 0, 1.2, 0); body.scale.set(1.2, 1, 1.1); g.add(body);
+  g.add(mesh(new THREE.SphereGeometry(.7, 16, 12), '#ffcf7a', 0, 1.1, .55));
+  for (const [x, z] of [[-.6, .4], [.6, .4], [-.6, -.5], [.6, -.5]]) g.add(mesh(new THREE.CylinderGeometry(.22, .26, .6, 10), '#a33a12', x, .3, z));
+  const tail = mesh(new THREE.ConeGeometry(.2, .9, 8), '#2f7a3a', 0, 1.3, -1.2); tail.rotation.x = -1.1; g.add(tail);
+  head.position.set(0, 2.4, .5); g.add(head);
+  head.add(mesh(new THREE.SphereGeometry(.8, 20, 16), '#d9531e'));
+  const mane = mesh(new THREE.TorusGeometry(.75, .22, 10, 24), '#2f7a3a', 0, 0, -.15); head.add(mane);
+  for (const s of [-1, 1]) {
+    head.add(mesh(new THREE.SphereGeometry(.22, 12, 10), B('#ffffff'), s * .3, .2, .66, false)); head.add(mesh(new THREE.SphereGeometry(.11, 10, 8), B('#111111'), s * .3, .2, .86, false));
+    const hn = mesh(new THREE.ConeGeometry(.14, .7, 10), '#ffd36b', s * .45, .8, 0); hn.rotation.z = -s * .4; head.add(hn);
+    head.add(mesh(new THREE.BoxGeometry(.36, .1, .1), '#3a0a10', s * .3, .48, .7));
+  }
+  head.add(mesh(new THREE.BoxGeometry(.9, .3, .3), '#7a0010', 0, -.35, .66));
+  for (let i = -3; i <= 3; i++) { const t = mesh(new THREE.ConeGeometry(.05, .14, 6), B('#ffffff'), i * .12, -.22, .82, false); t.rotation.x = Math.PI; head.add(t); }
+  g.scale.setScalar(1.25);
+  return { g, head, body };
+}
+function lanternString(z) {
+  for (const s of [-1, 1]) { colliders.push({ x: s * 4.6, z, hx: .2, hz: .2 }); scene.add(mesh(new THREE.CylinderGeometry(.08, .1, 5, 8), '#5a1a1a', s * 4.6, 2.5, z)); }
+  const pts = []; for (let i = 0; i <= 16; i++) { const x = -4.6 + i * 9.2 / 16; pts.push(new THREE.Vector3(x, 4.9 - .8 * (1 - (x / 4.6) ** 2), z)); }
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#3a0a10' })));
+  for (const x of [-3, -1.5, 0, 1.5, 3]) { const L = lanternMesh(.22); L.position.set(x, 4.9 - .8 * (1 - (x / 4.6) ** 2) - .35, z); scene.add(L); swingers.push(L); }
+}
+
+// ---- 我的家：装饰和等级 ----
+let homeZone, homeDecor = new THREE.Group(), homeFireworks = false, homeLvSign;
+const decorOn = id => owns(id) && !inv.off.includes(id);
+function applyHomeDecor() {
+  if (!homeZone) return;
+  while (homeDecor.children.length) homeDecor.remove(homeDecor.children[0]);
+  const lv = houseLevel(), R = homeZone.R;
+  if (decorOn('dec_lantern')) for (const s of [-1, 1]) {
+    homeDecor.add(mesh(new THREE.CylinderGeometry(.07, .09, 3.2, 8), '#5a1a1a', s * 4.1, 1.75, 2.6));
+    homeDecor.add(mesh(new THREE.BoxGeometry(.8, .08, .08), '#5a1a1a', s * 3.75, 3.3, 2.6));
+    const L = lanternMesh(.45); L.position.set(s * 3.45, 2.55, 2.6); homeDecor.add(L); swingers.push(L);
+  }
+  if (decorOn('dec_ingot')) { homeDecor.add(mesh(new THREE.BoxGeometry(.9, .5, .7), '#c8102e', -2.0, .55, 4.05)); const ing = ingotMesh(1.4); ing.position.set(-2.0, .95, 4.05); homeDecor.add(ing); }
+  if (decorOn('dec_orange')) for (const s of [-1, 1]) { const t = orangeTree(1.5); t.position.set(s * 4.4, .0, 1.8); homeDecor.add(t); }
+  if (decorOn('dec_caishen')) {
+    homeDecor.add(mesh(new THREE.BoxGeometry(.9, .6, .9), '#c8102e', 2.0, .6, 4.05));
+    const { rig } = buildChibi({ skin: '#ffe0c4', hair: 'short', hairColor: '#2b1d16', eyes: 'happy', mouth: 'smile', outfit: '#c8102e', acc: 'none' }, 'bigcaishen');
+    rig.scale.setScalar(1.15); rig.position.set(2.0, .9, 4.05); homeDecor.add(rig);
+  }
+  homeFireworks = decorOn('dec_firework');
+  if (homeFireworks) { homeDecor.add(mesh(new THREE.BoxGeometry(.6, .5, .6), '#c8102e', 3.9, .55, 4.4)); for (const dx of [-.15, .15]) homeDecor.add(mesh(new THREE.CylinderGeometry(.08, .08, .5, 8), '#ffd36b', 3.9 + dx, 1.0, 4.4)); }
+  const gold = decorOn('dec_golddoor');
+  R.doors.forEach(d => d.material = M(gold ? '#f5b700' : '#b3121f')); R.frame.material = M(gold ? '#b8860b' : '#3a0a10');
+  R.roof.material = M(lv >= 5 ? '#e8b33b' : '#8b1a1a');
+  // 等级牌
+  homeDecor.add(mesh(new THREE.CylinderGeometry(.05, .05, 1.4, 6), '#6b3f24', -3.9, .7, 4.4));
+  homeLvSign = plane(1.6, .48, SIGN(`Lv.${lv} ${LEVELS[lv - 1]}`, lv >= 4 ? '#8b6a00' : '#6b3f24'), -3.9, 1.45, 4.42); homeDecor.add(homeLvSign);
+  checkAch();
+}
+
+let maxZ = 30, lion, tree;
+function buildWorld() {
+  const ground = mesh(new THREE.PlaneGeometry(400, 400), '#d9b88c', 0, 0, 0); ground.rotation.x = -Math.PI / 2; ground.castShadow = false; scene.add(ground);
+  maxZ = (friends.length ? 26 + (friends.length - 1) * 6 : 20) + 10;
+  const len = maxZ + 30;
+  const roadTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#c9a57a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b08a60'; g.lineWidth = 4; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } for (let r = 0; r < 4; r++) for (let i = 0; i <= 4; i++) { const x = i * 64 + (r % 2) * 32; g.beginPath(); g.moveTo(x, r * 64); g.lineTo(x, r * 64 + 64); g.stroke(); } });
+  roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping; roadTex.repeat.set(2, len / 4);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(8.4, len), new THREE.MeshToonMaterial({ map: roadTex, gradientMap: grad })); road.rotation.x = -Math.PI / 2; road.position.set(0, .01, (maxZ - 30) / 2 + 2); road.receiveShadow = true; scene.add(road);
+  const plaza = new THREE.Mesh(new THREE.CircleGeometry(10, 40), new THREE.MeshToonMaterial({ map: roadTex, gradientMap: grad })); plaza.rotation.x = -Math.PI / 2; plaza.position.set(0, .012, -17); plaza.receiveShadow = true; scene.add(plaza);
+  homeZone = placeHouse({ id: me.id, plaque: me.name + '家', wall: '#f6dcae', roof: '#8b1a1a', door: '#b3121f', couplet: me.couplet }, -1, 20, 'home');
+  homeZone.title = '我的家'; homeZone.house.add(homeDecor); applyHomeDecor();
+  for (const n of NPCS) placeHouse(n, n.side, n.z, 'npc');
+  friends.forEach((f, k) => placeHouse({ id: f.id, name: f.n, plaque: f.n + '家', wall: '#f1d3a0', roof: '#8b1a1a', door: '#b3121f', couplet: f.c || COUPLETS[0], avatar: f.a, lines: FRIEND_LINES, hb: .3, friend: true }, k % 2 === 0 ? 1 : -1, 26 + k * 6, 'friend'));
+  const temple = makeTemple(); temple.position.set(0, 0, -31); scene.add(temple); addBox(0, -31, 6.5, 4.75);
+  const burner = makeBurner(); burner.position.set(0, 0, -23.4); scene.add(burner); addBox(0, -23.4, .8, .8);
+  zones.push({ key: 'temple', kind: 'temple', pos: new THREE.Vector3(0, 0, -21.2), r: 2.8, title: '福安宫' });
+  const stage = new THREE.Group(); stage.position.set(7.5, 0, -17.5); scene.add(stage);
+  stage.add(mesh(new THREE.BoxGeometry(5, .6, 4), '#c8102e', 0, .3, 0)); stage.add(mesh(new THREE.BoxGeometry(5.1, .1, 4.1), '#e8b33b', 0, .62, 0));
+  for (const s of [-1, 1]) stage.add(mesh(new THREE.CylinderGeometry(.08, .08, 3, 8), '#6b3f24', s * 1.6, 2, -1.9));
+  stage.add(plane(2.6, .8, SIGN('舞狮台'), 0, 3.1, -1.85));
+  stage.add(mesh(new THREE.CylinderGeometry(.45, .45, .6, 16), '#c8102e', -1.9, 1.0, 1.2)); stage.add(mesh(new THREE.CylinderGeometry(.46, .46, .04, 16), '#f3d9a4', -1.9, 1.31, 1.2));
+  lion = makeLion(); lion.g.position.set(.3, .62, -.3); stage.add(lion.g);
+  addBox(7.5, -17.5, 2.5, 2);
+  zones.push({ key: 'lion', kind: 'lion', pos: new THREE.Vector3(7.5, 0, -13.6), r: 2.4, title: '舞狮台' });
+  tree = makeTree(); tree.g.position.set(-7.5, 0, -17.5); scene.add(tree.g); addBox(-7.5, -17.5, .7, .7);
+  zones.push({ key: 'tree', kind: 'tree', pos: new THREE.Vector3(-7.5, 0, -14.4), r: 2.4, title: '红包树' });
+  for (let z = -11; z <= maxZ - 4; z += 9) lanternString(z);
+  if (todayTheme()[3] === 'firework' || daysToEve() <= 2) for (let z = -6.5; z <= maxZ - 4; z += 9) lanternString(z); // 挂灯笼日：多一倍灯笼
+  for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, r = 75 + (i % 3) * 12; scene.add(mesh(new THREE.ConeGeometry(14 + (i % 4) * 4, 18 + (i % 5) * 5, 6), i % 2 ? '#b8607a' : '#9a5070', Math.cos(a) * r, 8, Math.sin(a) * r, false)); }
+  for (let z = -30; z <= maxZ; z += 7) for (const s of [-1, 1]) { const t = new THREE.Group(); t.position.set(s * (17 + (z % 3)), 0, z); t.add(mesh(new THREE.CylinderGeometry(.18, .25, 2, 8), '#6b3f24', 0, 1, 0)); t.add(mesh(new THREE.SphereGeometry(1.3, 12, 10), (z / 7) % 2 ? '#ff9fbf' : '#ffb3c8', 0, 2.6, 0)); scene.add(t); }
+}
+buildWorld();
+const zoneBy = key => zones.find(q => q.key === key);
+
+// ===================== 粒子和补间 =====================
+const bursts = [];
+function burst(pos, colors, n = 70, speed = 6, size = .5, life = 1.6, gravity = -3) {
+  const geo = new THREE.BufferGeometry(), p = new Float32Array(n * 3), c = new Float32Array(n * 3), v = [], col = new THREE.Color();
+  for (let i = 0; i < n; i++) { p.set([pos.x, pos.y, pos.z], i * 3); v.push(new THREE.Vector3().randomDirection().multiplyScalar(speed * (.6 + Math.random() * .4))); col.set(rand(colors)); c.set([col.r, col.g, col.b], i * 3); }
+  geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size, map: DOT_TEX, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  scene.add(pts); bursts.push({ pts, v, age: 0, life, gravity });
+}
+function updateBursts(dt) {
+  for (let i = bursts.length - 1; i >= 0; i--) {
+    const b = bursts[i]; b.age += dt; const a = b.pts.geometry.attributes.position;
+    for (let j = 0; j < b.v.length; j++) { b.v[j].y += b.gravity * dt; b.v[j].multiplyScalar(.985); a.array[j * 3] += b.v[j].x * dt; a.array[j * 3 + 1] += b.v[j].y * dt; a.array[j * 3 + 2] += b.v[j].z * dt; }
+    a.needsUpdate = true; b.pts.material.opacity = Math.max(0, 1 - b.age / b.life);
+    if (b.age >= b.life) { scene.remove(b.pts); b.pts.geometry.dispose(); b.pts.material.dispose(); bursts.splice(i, 1); }
+  }
+}
+const FW = [['#ff3b3b', '#ffd36b'], ['#ff8fb1', '#ffffff'], ['#ffd36b', '#ff9a1a'], ['#7fd1ff', '#ffffff'], ['#b98cff', '#ffd36b']];
+const skyFirework = () => burst(new THREE.Vector3((Math.random() - .5) * 50, 20 + Math.random() * 8, -45 + Math.random() * 30), rand(FW), 90, 7, .8, 1.8, -2.5);
+let fwTimer = 1;
+const SMOKE_N = 60, smokeGeo = new THREE.BufferGeometry(), smokeP = new Float32Array(SMOKE_N * 3), smokeLife = new Float32Array(SMOKE_N);
+for (let i = 0; i < SMOKE_N; i++) { smokeLife[i] = Math.random() * 3; smokeP.set([0, 1.2 + smokeLife[i], -23.4], i * 3); }
+smokeGeo.setAttribute('position', new THREE.BufferAttribute(smokeP, 3));
+scene.add(new THREE.Points(smokeGeo, new THREE.PointsMaterial({ size: .9, map: DOT_TEX, color: '#f2ece6', transparent: true, opacity: .28, depthWrite: false })));
+let smokeBoost = 0;
+function updateSmoke(dt) {
+  smokeBoost = Math.max(0, smokeBoost - dt); const top = 3 + (smokeBoost > 0 ? 2 : 0);
+  for (let i = 0; i < SMOKE_N; i++) { smokeLife[i] += dt * (smokeBoost > 0 ? 1.2 : .6); if (smokeLife[i] > top) smokeLife[i] = 0; const l = smokeLife[i]; smokeP[i * 3] = Math.sin(l * 2 + i) * .15 * l; smokeP[i * 3 + 1] = 1.3 + l; smokeP[i * 3 + 2] = -23.4 + Math.cos(l * 1.7 + i) * .12 * l; }
+  smokeGeo.attributes.position.needsUpdate = true;
+}
+const tweens = [];
+function tween(d, fn, done) { tweens.push({ t: 0, d, fn, done }); }
+function updateTweens(dt) { for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += dt; const k = Math.min(1, w.t / w.d); w.fn(k); if (k >= 1) { tweens.splice(i, 1); w.done && w.done(); } } }
+
+// ===================== 角色 =====================
+const player = new Chara(me.avatar, me.name, 'me', inv.suit);
+const walkers = WALKER_NAMES.map(n => { const c = new Chara(randomAvatar(), n); c.root.position.set((Math.random() - .5) * 5, 0, -8 + Math.random() * (maxZ - 4)); c.goal = null; c.wait = Math.random() * 2; c.saidAt = -99; return c; });
+let yaw = 0, pitch = .32, dist = 7.5;
+(function spawn() {
+  const z = spawnAt && zoneBy(spawnAt);
+  if (z) { player.root.position.set(z.pos.x * .6, 0, z.pos.z); player.faceTo(z.pos.x * 2, z.pos.z); player.root.rotation.y = player.targetYaw; yaw = player.root.rotation.y + Math.PI; setTimeout(() => { z.host.play('wave', 1.6); z.host.say(`${me.name}来啦！快进来！`); }, 1500); }
+  else { player.root.position.set(-2, 0, 22); player.root.rotation.y = Math.PI; player.targetYaw = Math.PI; }
+})();
+const refreshPlayer = () => player.setAvatar(me.avatar, inv.suit);
+
+// ===================== 操作 =====================
+const joy = { x: 0, y: 0 }, keys = {};
+const joyEl = $('#joy'), knob = $('#knob'); let jid = null;
+function joyMove(e) { const r = joyEl.getBoundingClientRect(); let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); const R = r.width / 2 - 10, l = Math.hypot(dx, dy); if (l > R) { dx *= R / l; dy *= R / l; } knob.style.transform = `translate(${dx}px,${dy}px)`; joy.x = dx / R; joy.y = dy / R; }
+joyEl.addEventListener('pointerdown', e => { jid = e.pointerId; joyEl.setPointerCapture(jid); joyMove(e); audio(); e.preventDefault(); });
+joyEl.addEventListener('pointermove', e => { if (e.pointerId === jid) joyMove(e); });
+const joyEnd = e => { if (e.pointerId !== jid) return; jid = null; joy.x = joy.y = 0; knob.style.transform = ''; };
+joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; keys[e.code] = true; if ((e.code === 'Space' || e.code === 'KeyE') && curZone) { e.preventDefault(); const a = actsFor(curZone)[0]; a && runAct(a[2], a[3]); } });
+addEventListener('keyup', e => { keys[e.code] = false; });
+let drag = null;
+const closePops = () => { $('#emotes').hidden = true; $('#moreMenu').hidden = true; };
+canvas.addEventListener('pointerdown', e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }; canvas.setPointerCapture(e.pointerId); audio(); closePops(); });
+canvas.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.moved && Math.hypot(dx, dy) > 8) drag.moved = true; if (drag.moved) { camYawTarget = null; yaw -= dx * .006; pitch = clamp(pitch + dy * .004, .12, 1.0); drag.x = e.clientX; drag.y = e.clientY; } });
+canvas.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id && !drag.moved) tapWalk(e); drag = null; });
+canvas.addEventListener('wheel', e => { dist = clamp(dist + e.deltaY * .01, 4, 13); }, { passive: true });
+const ray = new THREE.Raycaster(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+let path = null, autoRun = false;
+function tapWalk(e) {
+  if (editing || photoMode) return;
+  ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
+  const hit = new THREE.Vector3();
+  if (ray.ray.intersectPlane(groundPlane, hit)) { path = [{ x: hit.x, z: hit.z }]; autoRun = false; burst(new THREE.Vector3(hit.x, .2, hit.z), ['#ffd36b', '#ffffff'], 14, 1.5, .25, .5, 0); }
+}
+// 自动寻路：沿着大街跑过去
+function goTo(zone) {
+  if (!zone) return;
+  if (room) { exitRoom(() => goTo(zone)); return; } // 在屋里就先出门再走
+
+  const p = player.pos, t = zone.pos; path = [];
+  if (Math.abs(p.x) > 3) path.push({ x: 0, z: p.z });
+  if (Math.abs(t.x) > 3) path.push({ x: 0, z: t.z });
+  path.push({ x: t.x, z: t.z }); autoRun = true; audio();
+}
+const blocked = (x, z) => {
+  if (room) { const b = room.bounds; if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) return true; for (const c of room.colliders) if (Math.abs(x - c.x) < c.hx + .3 && Math.abs(z - c.z) < c.hz + .3) return true; return false; }
+  if (x < -15.5 || x > 15.5 || z < -36 || z > maxZ + 2) return true; for (const c of colliders) if (Math.abs(x - c.x) < c.hx + .35 && Math.abs(z - c.z) < c.hz + .35) return true; return false; };
+function movePlayer(dt) {
+  let ix = joy.x, iy = joy.y;
+  if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1; if (keys.KeyW || keys.ArrowUp) iy -= 1; if (keys.KeyS || keys.ArrowDown) iy += 1;
+  const il = Math.hypot(ix, iy); let vx = 0, vz = 0;
+  if (editing || photoMode) { player.speed = 0; return; }
+  if (il > .08) {
+    path = null; camYawTarget = null;
+    const s = Math.min(1, il), nx = ix / il, ny = iy / il, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    vx = (fx * -ny + rx * nx) * 4.4 * s; vz = (fz * -ny + rz * nx) * 4.4 * s;
+  } else if (path && path.length) {
+    const g = path[0], dx = g.x - player.pos.x, dz = g.z - player.pos.z, d = Math.hypot(dx, dz), sp = autoRun ? 7 : 4.4;
+    if (d < .25) { path.shift(); if (!path.length) path = null; } else { vx = dx / d * sp; vz = dz / d * sp; }
+  }
+  const p = player.pos, ox = p.x, oz = p.z;
+  if (!blocked(p.x + vx * dt, p.z)) p.x += vx * dt;
+  if (!blocked(p.x, p.z + vz * dt)) p.z += vz * dt;
+  const moved = Math.hypot(p.x - ox, p.z - oz) / Math.max(dt, 1e-4);
+  if (path && moved < .3 && Math.hypot(vx, vz) > 0) path.shift();
+  player.speed = moved; if (moved > .5) camFocus = null;
+  if (moved > .2) player.targetYaw = Math.atan2(vx, vz);
+}
+
+// ===================== 区域和动作 =====================
+let curZone = null, busyUntil = 0, camYawTarget = null, camFocus = null, firstFrame = true;
+function sideView(x, z) {
+  const dx = x - player.pos.x, dz = z - player.pos.z; let px = dz, pz = -dx;
+  if (Math.sign(px) === Math.sign(player.pos.x) && Math.abs(player.pos.x) > .5) { px = -px; pz = -pz; }
+  const side = Math.atan2(px, pz), behind = Math.atan2(-dx, -dz);
+  camYawTarget = side + .35 * Math.sign(angDiff(side, behind)); camFocus = new THREE.Vector3(x, 0, z);
+}
+function behindView(x, z) { camYawTarget = Math.atan2(player.pos.x - x, player.pos.z - z); camFocus = new THREE.Vector3(x, 0, z); }
+function faceEachOther(z) { player.faceTo(z.host.pos.x, z.host.pos.z); z.host.faceTo(player.pos.x, player.pos.z); sideView(z.host.pos.x, z.host.pos.z); }
+function actsFor(z) {
+  if (z.kind === 'npc' || z.kind === 'friend') return [['🚪', '进门', () => enterHouse(z)], ['🙏', '拜年', () => doBai(z)], ['🧨', '鞭炮', () => doCracker(z)], ['🍊', '送橘子', () => doOrange(z)]];
+  if (z.kind === 'home') return [['🚪', '进门', () => enterHouse(z)], ['🛍', '商店', openShop], ['📤', '叫朋友', openInvite]];
+  // 屋里
+  if (z.kind === 'exit') return [['🚪', '出门', () => exitRoom()]];
+  if (z.kind === 'host') return [['🙏', '拜年', () => doBai(z)], ['🍵', '敬茶', () => doTea(z)], ['🍊', '送橘子', () => doOrange(z)], ['💬', '祝福', () => openMsg(z)]];
+  if (z.kind === 'table') return [['🍬', '吃糖', () => eatCandy(z)], ['🍰', '吃年糕', () => eatNiangao(z)]];
+  if (z.kind === 'tv') return [['📺', '看春晚', watchTV]];
+  if (z.kind === 'family') return z.kid ? [['🙏', '拜年', () => doFamily(z)], ['🧧', '给红包', () => giveKid(z)]] : [['🙏', '拜年', () => doFamily(z)], ['🍵', '敬茶', () => doTea(z)]];
+  if (z.kind === 'wall') return [['📜', '祝福墙', openWall], ['🏠', '我的家', openHome], ['👗', '换造型', openEditor]];
+  if (z.kind === 'temple') return [['🙏', '参拜', doPray], ['🌙', '擲筊', doJiao], ['🎋', '求签', openQian], ['🪔', '上香', doIncense]];
+  if (z.kind === 'lion') return [['🦁', '舞狮', lionDance]];
+  if (z.kind === 'tree') return [['🧧', '摇树', shakeTree]];
+  if (z.kind === 'caishen') return [['🙏', '拜财神', doCaishen]];
+  if (z.kind === 'nian') return [['🧨', '鞭炮', () => hitNian(16, 'bang'), .35], ['🥁', '敲锣', () => hitNian(11, 'gong'), .3], ['🧧', '红包', () => hitNian(9, 'hb'), .25]];
+  return [];
+}
+function runAct(fn, cd = 1.2) { const now = performance.now(); if (now < busyUntil) return; busyUntil = now + cd * 1000; path = null; closePops(); fn(); }
+function renderActs() {
+  const box = $('#acts');
+  if (!curZone || editing || (onb < 99 && !['npc', 'temple'].includes(curZone.kind))) { box.hidden = true; return; }
+  $('#actTitle').textContent = curZone.title;
+  const list = actsFor(curZone);
+  $('#actBtns').innerHTML = list.map((a, i) => `<button class="ab" data-i="${i}">${a[0]}<small>${a[1]}</small></button>`).join('');
+  $('#actBtns').querySelectorAll('.ab').forEach(b => b.onclick = () => { const a = list[+b.dataset.i]; runAct(a[2], a[3]); });
+  box.hidden = false;
+}
+function updateZones() {
+  let best = null, bd = Infinity;
+  for (const z of (room ? room.zones : zones)) { const d = Math.hypot(player.pos.x - z.pos.x, player.pos.z - z.pos.z); if (d < z.r && d < bd) { bd = d; best = z; } }
+  if (best !== curZone) {
+    curZone = best; renderActs();
+    if (best) onArrive(best);
+    if (best && best.host && !best.greeted && best.kind !== 'caishen') { best.greeted = true; best.host.play('wave', 1.4); best.host.say(best.kind === 'friend' ? `${me.name}来啦！` : rand(best.h.lines)); }
+  }
+}
+const handPos = c => new THREE.Vector3(0, 1.1, .4).applyAxisAngle(Y, c.root.rotation.y).add(c.pos);
+
+// 拜年 + 亲戚问题
+function doBai(z) {
+  faceEachOther(z);
+  player.play('bow', 1.1); player.say(rand(GREET)); ding(); buzz(15);
+  const id = z.h.id;
+  addFu(1 * boost('bai') * (id === 'waipo' ? boost('waipo') : 1));
+  stats.bai++; if (id === 'waipo') stats.waipo++;
+  if (!stats.houses.includes(id)) stats.houses.push(id);
+  if (!daily.bai.includes(id)) daily.bai.push(id);
+  saveAll(); checkAch();
+  setTimeout(() => {
+    const st = qState[id] || (qState[id] = { i: 0, score: 0 });
+    if (z.h.qs && st.i < z.h.qs.length) return askQ(z, st);
+    z.host.play('wave', 1.4); z.host.say(rand(z.h.lines));
+    const t = todayTheme(), hbDay = t[3] === 'hbsure', sure = hbDay && t[1] === '小年';
+    if (sure || Math.random() < (z.h.hb || .3) * (hbDay ? 1.6 : 1)) setTimeout(() => openHB(z.h.name), 1000);
+  }, 1100);
+}
+function askQ(z, st) {
+  const q = z.h.qs[st.i];
+  z.host.say(q.q, 4000);
+  setTimeout(() => {
+    $('#qWho').textContent = z.h.name + '问你：'; $('#qText').textContent = q.q;
+    $('#qOpts').innerHTML = q.opts.map((o, i) => `<button class="btn choice" data-i="${i}">${esc(o[0])}</button>`).join('');
+    $('#qOpts').querySelectorAll('button').forEach(b => b.onclick = () => {
+      const [ans, reply, pts] = q.opts[+b.dataset.i];
+      $('#qModal').hidden = true; st.score += pts; st.i++; saveAll();
+      player.say(ans);
+      setTimeout(() => { z.host.play(pts === 3 ? 'jump' : 'wave', 1.2); z.host.say(reply, 3200); }, 1300);
+      if (st.i === z.h.qs.length) {
+        stats.qsDone = NPCS.filter(n => (qState[n.id] || {}).i >= n.qs.length).length; saveAll();
+        setTimeout(() => {
+          if (z.h.qs.length >= 2) { const s = st.score, m = z.h.qs.length * 3; z.host.say(`过年生存分数：${s}/${m} ${s >= m - 1 ? '🏆 应付亲戚大师！' : s >= m * .6 ? '👍 还不错' : '😅 明年再练练'}`, 4000); addFu(s * 10); if (s >= m * .6) setTimeout(() => openHB(z.h.name), 1800); }
+          else { addFu(st.score * 8); if (st.score >= 2) setTimeout(() => openHB(z.h.name), 1200); }
+          checkAch();
+        }, 3400);
+      }
+    });
+    $('#qModal').hidden = false;
+  }, 800);
+}
+function doOrange(z) {
+  faceEachOther(z); player.play('throw', .6); player.say('一对橘子，大吉大利！'); ding();
+  [0, 200].forEach((d, i) => setTimeout(() => {
+    const o = new THREE.Group(); o.add(mesh(new THREE.SphereGeometry(.13, 12, 10), '#ff9a1a')); o.add(mesh(new THREE.SphereGeometry(.04, 6, 4), '#2f7a3a', 0, .13, 0)); scene.add(o);
+    const a = handPos(player), b = z.host.pos.clone().add(new THREE.Vector3((i - .5) * .3, 1.1, 0));
+    tween(.8, k => { o.position.lerpVectors(a, b, k); o.position.y += Math.sin(k * Math.PI) * 1.2; o.rotation.x = k * 8; }, () => scene.remove(o));
+  }, d));
+  setTimeout(() => { z.host.play('jump', 1); z.host.say(rand(['哎呀那么客气！', '大吉大利！你也大吉大利！', '谢谢！我也回你一对～'])); addFu(2 * boost('orange')); }, 1100);
+}
+function doCracker(z) {
+  faceEachOther(z);
+  const mid = player.pos.clone().lerp(z.host.pos, .5), g = new THREE.Group(); g.position.copy(mid);
+  for (let i = 0; i < 8; i++) { const c = mesh(new THREE.CylinderGeometry(.05, .05, .2, 8), '#e0182f', (i - 3.5) * .12, .06, 0); c.rotation.z = Math.PI / 2; g.add(c); }
+  scene.add(g); player.say('放鞭炮咯～'); tween(.9, k => { g.position.y = Math.sin(k * 40) * .03; });
+  setTimeout(() => {
+    scene.remove(g); bang(); buzz([30, 30, 60]);
+    for (let i = 0; i < 4; i++) setTimeout(() => burst(mid.clone().add(new THREE.Vector3(Math.random() - .5, .3, Math.random() - .5)), ['#ff3b3b', '#ffd36b', '#ffffff'], 40, 3, .35, .7, -4), i * 120);
+    z.host.play('jump', 1); z.host.say(rand(['哇！吓我一跳，哈哈！', '好响！今年一定旺！', '小心点，别炸到我的桔子树！'])); addFu(1);
+  }, 950);
+}
+function doPray() { player.faceTo(0, -31); sideView(0, -31); player.play('bow3', 3); player.say('新年平安，万事如意！', 3000); [0, 1000, 2000].forEach(d => setTimeout(ding, d)); addFu(3 * boost('pray')); }
+function doIncense() { player.faceTo(0, -23.4); sideView(0, -23.4); player.play('hold', 3.2); player.say('上香祈福～', 2500); setTimeout(() => { addIncense(3); smokeBoost = 6; ding(); addFu(3 * boost('pray')); toast(`上香完成，福气 +${3 * boost('pray')}`); }, 3200); }
+let jiaoBusy = false;
+function doJiao() {
+  if (jiaoBusy) return; jiaoBusy = true;
+  player.faceTo(0, -23.4); sideView(0, -23.4); player.play('throw', .6);
+  const r = [Math.random() < .5, Math.random() < .5];
+  const blocks = r.map((flatUp, i) => {
+    const b = new THREE.Group(); const dome = mesh(new THREE.SphereGeometry(.2, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#c8102e'); dome.scale.set(1.6, .5, .8); b.add(dome);
+    const face = mesh(new THREE.CircleGeometry(.2, 16), '#f0b08a'); face.rotation.x = Math.PI / 2; face.scale.set(1.6, .8, 1); b.add(face); scene.add(b);
+    const start = handPos(player), fwd = new THREE.Vector3(Math.sin(player.root.rotation.y), 0, Math.cos(player.root.rotation.y));
+    const end = player.pos.clone().add(fwd.multiplyScalar(1.6)).add(new THREE.Vector3((i - .5) * .7, .06, 0).applyAxisAngle(Y, player.root.rotation.y)), spin = 6 + Math.random() * 6;
+    tween(1, k => { b.position.lerpVectors(start, end, k); b.position.y = start.y + (end.y - start.y) * k + Math.sin(k * Math.PI) * 1.6; b.rotation.x = k * spin; b.rotation.y = k * 3; }, () => b.rotation.set(flatUp ? Math.PI : 0, Math.random() * 3, 0));
+    return b;
+  });
+  setTimeout(() => {
+    const holy = r[0] !== r[1], laugh = r[0] && r[1];
+    toast(holy ? '聖筊！神明说好 ✨' : laugh ? '笑筊～神明在笑，再问一次' : '陰筊，换个问题再试试');
+    player.say(holy ? '耶！聖筊！' : laugh ? '哈哈，笑筊' : '唉，陰筊…');
+    if (holy) { ding(); addFu(6); burst(player.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), ['#ffd36b', '#ffffff'], 30, 2.5, .35, 1, -1); }
+  }, 1300);
+  setTimeout(() => { blocks.forEach(b => scene.remove(b)); jiaoBusy = false; }, 3500);
+}
+function lionDance() {
+  if (lion.t > 0) return;
+  lion.t = 4.4; drum(18); buzz([20, 200, 20, 200, 20]); player.faceTo(7.5, -17.5); behindView(7.5, -17.5); player.say('好厉害！');
+  [300, 1500, 2700, 3900].forEach(d => setTimeout(() => burst(new THREE.Vector3(7.5 + (Math.random() - .5) * 4, 5 + Math.random() * 2, -17.5), rand(FW), 60, 4, .45, 1.3), d));
+  setTimeout(() => { const n = 5 * boost('lion'); addFu(n); toast(`看舞狮，福气 +${n}`); daily.lion++; stats.lion++; saveAll(); checkAch(); }, 4400);
+}
+function shakeTree() {
+  const max = boost('tree2') > 0 && todayTheme()[3] === 'tree2' ? 2 : 1;
+  if ((daily.tree || 0) >= max) { player.say('今天摇过了，明天再来～'); return; }
+  daily.tree = (daily.tree || 0) + 1; saveAll();
+  player.faceTo(-7.5, -17.5); behindView(-7.5, -17.5); tree.t = 1.1; buzz([20, 20, 20, 20]);
+  const p = tree.packets[Math.floor(Math.random() * tree.packets.length)];
+  setTimeout(() => {
+    const w = new THREE.Vector3(); p.getWorldPosition(w); p.visible = false;
+    const fall = mesh(new THREE.BoxGeometry(.24, .32, .05), '#e0182f'); scene.add(fall); const end = handPos(player);
+    tween(.9, k => { fall.position.lerpVectors(w, end, k); fall.position.y += Math.sin(k * Math.PI) * .8; fall.rotation.z = k * 10; }, () => { scene.remove(fall); openHB('红包树'); setTimeout(() => p.visible = true, 60000); });
+  }, 1000);
+}
+// 表情（基本 + 商店买的）
+function emote(e) {
+  closePops();
+  if (e === 'wave') { player.play('wave', 1.6); player.say('新年快乐！'); }
+  if (e === 'bow') { player.play('bow', 1.1); player.say(rand(GREET)); ding(); }
+  if (e === 'jump') player.play('jump', 1.1);
+  if (e === 'heart') { player.play('heart', 1.5); player.say('❤️', 1500, true); }
+  const head = () => player.pos.clone().add(new THREE.Vector3(0, 2.2, 0));
+  if (e === 'gxfc') { player.play('bow', 1.1); player.say('恭喜发财！🧧'); ding(); burst(head(), ['#ffd36b', '#ff3b3b'], 50, 3, .5, 1.2, -2); }
+  if (e === 'hby') { player.play('throw', .6); player.say('红包雨！'); bang(5); for (let i = 0; i < 4; i++) setTimeout(() => burst(head().add(new THREE.Vector3(0, 1.5, 0)), ['#e0182f', '#ffd36b'], 50, 3.5, .55, 1.4, -5), i * 250); }
+  if (e === 'fdc') {
+    player.play('jump', 1.1); player.say('发大财！💰');
+    for (let i = 0; i < 10; i++) { const ing = ingotMesh(.6), a = Math.random() * Math.PI * 2, r = .6 + Math.random() * 1.6; const s = player.pos.clone().add(new THREE.Vector3(Math.cos(a) * r, 5, Math.sin(a) * r)); ing.position.copy(s); scene.add(ing); tween(.9 + Math.random() * .5, k => { ing.position.y = 5 - 4.8 * k * k; ing.rotation.y = k * 6; }, () => setTimeout(() => scene.remove(ing), 1200)); }
+    ding();
+  }
+  if (e === 'cs') {
+    player.play('jump', 1.4); player.say('财神附体！🤑', 2500);
+    const ring = mesh(new THREE.TorusGeometry(.9, .06, 8, 32), B('#ffd36b'), 0, 0, 0, false); ring.rotation.x = Math.PI / 2; scene.add(ring);
+    tween(2.2, k => { ring.position.copy(player.pos).add(new THREE.Vector3(0, .2 + k * 2, 0)); ring.scale.setScalar(1 + k * .5); ring.material.opacity = 1 - k; }, () => scene.remove(ring));
+    for (let i = 0; i < 3; i++) setTimeout(() => burst(head(), ['#ffd36b', '#ffffff', '#f5b700'], 60, 3, .5, 1.3, -1), i * 400);
+    gong();
+  }
+}
+function renderEmotes() {
+  const paid = SHOP.filter(i => i.cat === '表情');
+  $('#emotes').innerHTML = BASE_EMOTES.map(([k, ic, n]) => `<button data-e="${k}">${ic}<small>${n}</small></button>`).join('') +
+    paid.map(i => `<button data-e="${i.emote}" data-id="${i.id}" class="${owns(i.id) ? '' : 'lock'}">${i.icon}<small>${owns(i.id) ? i.name : i.price}</small></button>`).join('');
+  $('#emotes').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.classList.contains('lock')) { closePops(); openShop('表情'); } else emote(b.dataset.e); });
+}
+
+// ===================== 弹窗通用 =====================
+const modalClose = {};
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => {
+  if ((e.target === m && !['qModal', 'editorModal', 'welcomeModal', 'phoneModal'].includes(m.id)) || e.target.hasAttribute('data-close')) { m.hidden = true; const f = modalClose[m.id]; modalClose[m.id] = null; f && f(); }
+}));
+let hbOpened = false;
+function openHB(name, fixed, onDone) {
+  hbOpened = false; $('#hbTitle').textContent = `${name}给你红包！`;
+  const hb = $('#hb'); hb.innerHTML = '<div class="seal">開</div><div>点开看看</div>';
+  $('#hbModal').hidden = false; ding(); modalClose.hbModal = onDone || null;
+  hb.onclick = () => {
+    if (hbOpened) return; hbOpened = true; hb.classList.add('shaking'); buzz([20, 20, 20]);
+    setTimeout(() => {
+      hb.classList.remove('shaking');
+      const [k, n] = fixed ? ['福气', fixed] : rand(HB);
+      hb.innerHTML = `<div class="res">${k} +${n}<small>已加进你的福气</small></div>`; addFu(n); stats.hb++; saveAll(); checkAch(); bang(4);
+      // 新手流程里：看完金额自动关掉，继续下一步
+      if (onDone) setTimeout(() => { if (!$('#hbModal').hidden && modalClose.hbModal === onDone) { $('#hbModal').hidden = true; modalClose.hbModal = null; onDone(); } }, 2200);
+    }, 650);
+  };
+}
+let drawing = false, onQianDone = null;
+function openQian() { drawing = false; $('#qianDraw').hidden = false; $('#qianRes').hidden = true; $('#qianModal').hidden = false; player.faceTo(0, -31); player.play('bow', 1); }
+$('#tube').onclick = () => {
+  if (drawing) return; drawing = true;
+  $('#tube').classList.add('shake'); buzz([30, 30, 30, 30]); bang(3);
+  setTimeout(() => {
+    $('#tube').classList.remove('shake'); ding();
+    const [lvl, t, txt] = rand(QIAN), no = String(Math.floor(Math.random() * 88) + 1).padStart(2, '0');
+    $('#qianRes').innerHTML = `<div class="paper"><div class="note" style="margin:0">第 ${no} 签</div><div class="lvl">${lvl}</div><div class="t">${t}</div><div>${txt}</div></div><div class="row"><button class="btn gold" id="qianAgain">再求一支</button></div>`;
+    $('#qianDraw').hidden = true; $('#qianRes').hidden = false; $('#qianAgain').onclick = openQian;
+    const n = 3 * boost('qian'); addFu(n); daily.qian++; saveAll();
+    if (onQianDone) { const f = onQianDone; onQianDone = null; setTimeout(f, 1800); }
+  }, 1100);
+};
+// 分享链接（家 / 红包都用这个）
+let shareCtx = null;
+function openShareLink(title, desc, link, text, onShared) {
+  shareCtx = { link, text, onShared };
+  $('#shareTitle').textContent = title; $('#shareDesc').textContent = desc; $('#shareLink').value = link;
+  $('#nativeShare').hidden = !navigator.share; $('#shareModal').hidden = false;
+}
+const homeLink = () => location.origin + location.pathname + '#home=' + enc({ id: me.id, n: me.name, a: me.avatar, c: me.couplet });
+const openInvite = () => openShareLink('叫朋友来拜年', '把链接发给朋友，他们打开后，你家会出现在他们的拜年村里。', homeLink(), `${me.name}邀请你来拜年村拜年 🧧 今年，线上也要拜年！`);
+$('#copyBtn').onclick = async () => { const t = $('#shareLink'); try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); document.execCommand('copy'); } toast('链接已复制，发给朋友吧！'); shareCtx && shareCtx.onShared && shareCtx.onShared(); };
+$('#nativeShare').onclick = () => navigator.share({ title: '拜年村', text: shareCtx.text, url: shareCtx.link }).then(() => shareCtx.onShared && shareCtx.onShared()).catch(() => {});
+let msgZone = null;
+function openMsg(z) {
+  msgZone = z; faceEachOther(z); $('#msgTitle').textContent = `给${z.h.name}写祝福`;
+  $('#msgChips').innerHTML = GREET.map(g => `<button class="chip">${g}</button>`).join('');
+  $('#msgChips').querySelectorAll('.chip').forEach(c => c.onclick = () => { $('#msgInput').value += c.textContent; });
+  $('#msgInput').value = ''; $('#msgModal').hidden = false;
+}
+$('#msgSend').onclick = () => {
+  const text = $('#msgInput').value.trim(); if (!text) return toast('先写一句祝福吧');
+  const z = msgZone; (msgs[z.h.id] = msgs[z.h.id] || []).push({ from: me.name, text }); store.set('msgs', msgs);
+  stats.msgs++; saveAll(); checkAch();
+  $('#msgModal').hidden = true; player.say(text.length > 20 ? text.slice(0, 20) + '…' : text, 3000);
+  setTimeout(() => { z.host.play('jump', 1); z.host.say('收到！谢谢你的祝福～'); addFu(3); }, 1300);
+};
+function openWall() {
+  const wall = [{ from: '外婆', text: '乖孙新年快乐，记得回家吃饭！' }, { from: '阿明', text: 'Huat ah！今年一起发！' }, ...(msgs[me.id] || [])];
+  $('#wallList').innerHTML = wall.map(m => `<div class="msg"><b>${esc(m.from)}</b><span>${esc(m.text)}</span></div>`).join('');
+  $('#wallModal').hidden = false;
+}
+
+// ===================== 每日功课 =====================
+function renderDaily() {
+  const left = daysToEve();
+  $('#cnyCount').textContent = left > 0 ? `离除夕（2027/2/5）还有 ${left} 天` : left === 0 ? '今天是除夕！晚上 23:50 全村倒数' : '新年快乐！';
+  const t = todayTheme(); $('#todayTheme').innerHTML = `<b>今天：${t[0]} ${t[1]}</b><br>${t[2]}`;
+  const y = new Date(Date.now() - 864e5).toDateString(), done = checkin.last === todayStr();
+  const cur = done ? checkin.streak : (checkin.last === y ? checkin.streak + 1 : 1), pos = (cur - 1) % 7;
+  $('#streak').textContent = `连续 ${done ? checkin.streak : (checkin.last === y ? checkin.streak : 0)} 天`;
+  $('#days').innerHTML = DAY_REWARD.map((r, i) => `<div class="day ${i < pos || (done && i === pos) ? 'done' : ''} ${i === pos ? 'today' : ''}">第${i + 1}天<b>+${r}</b></div>`).join('');
+  $('#checkBtn').disabled = done; $('#checkBtn').textContent = done ? '今天已签到 ✓' : `签到领取 福气 +${DAY_REWARD[pos]}`;
+  const tasks = [['🙏 去 3 户人家拜年', Math.min(3, daily.bai.length), 3], ['🎋 在福安宫求签 1 次', Math.min(1, daily.qian), 1], ['🦁 看一场舞狮', Math.min(1, daily.lion), 1]];
+  $('#tasks').innerHTML = tasks.map(([tx, n, m]) => `<div class="task ${n >= m ? 'ok' : ''}"><div>${tx}</div><span>${n >= m ? '完成 ✓' : n + '/' + m}</span></div>`).join('');
+  const all = tasks.every(([, n, m]) => n >= m);
+  $('#chestBtn').disabled = !all || daily.chest; $('#chestBtn').textContent = daily.chest ? '🎁 今天的宝箱已开' : '🎁 三件都完成：开宝箱 +50';
+  $('#nianNote').textContent = nianDoneToday() ? '🐲 今晚的年兽已经赶走了，明晚 20:00 再来。' : '🐲 每晚 20:00–20:20 年兽会来村口，全村一起赶走它。';
+  const years = store.get('years', {}), last = years['2026'];
+  $('#memoryNote').textContent = last ? `❤️ 去年你收到了 ${last.hb} 个红包，拜访了 ${last.houses} 户人家。` : '❤️ 你今年的春节会记录下来，明年回来还能看到。';
+}
+$('#checkBtn').onclick = () => { const y = new Date(Date.now() - 864e5).toDateString(); checkin.streak = checkin.last === y ? checkin.streak + 1 : 1; checkin.last = todayStr(); store.set('checkin', checkin); const r = DAY_REWARD[(checkin.streak - 1) % 7]; addFu(r); toast(`签到成功，福气 +${r}`); ding(); renderDaily(); };
+$('#chestBtn').onclick = () => { daily.chest = true; saveAll(); addFu(50); bang(6); toast('宝箱打开，福气 +50'); renderDaily(); };
+
+// ===================== 福气商店 =====================
+let shopTab = '服装';
+function openShop(tab) { if (tab) shopTab = tab; renderShop(); $('#shopModal').hidden = false; }
+function renderShop() {
+  $('#shopFu').textContent = me.fu.toLocaleString();
+  $('#shopTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === shopTab));
+  $('#shopGrid').innerHTML = SHOP.filter(i => i.cat === shopTab).map(i => {
+    const o = owns(i.id); let btn;
+    if (!o) btn = `<button class="btn gold" data-buy="${i.id}">🧧 ${i.price}</button>`;
+    else if (i.suit) btn = `<button class="btn" data-wear="${i.id}">${inv.suit === i.suit ? '脱下' : '穿上'}</button>`;
+    else if (i.cat === '家园') btn = `<button class="btn" data-toggle="${i.id}">${decorOn(i.id) ? '收起来' : '摆出来'}</button>`;
+    else btn = `<button class="btn" disabled>已解锁</button>`;
+    return `<div class="item ${o ? 'owned' : ''}"><div class="ic">${i.icon}</div><b>${i.name}</b><div class="pr">${o ? '已拥有' : i.price + ' 福气'}</div>${btn}</div>`;
+  }).join('');
+  $('#shopGrid').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(b.dataset.buy));
+  $('#shopGrid').querySelectorAll('[data-wear]').forEach(b => b.onclick = () => wear(b.dataset.wear));
+  $('#shopGrid').querySelectorAll('[data-toggle]').forEach(b => b.onclick = () => toggleDecor(b.dataset.toggle));
+}
+$('#shopTabs').querySelectorAll('button').forEach(b => b.onclick = () => { shopTab = b.dataset.t; renderShop(); });
+function buy(id) {
+  const i = SHOP.find(x => x.id === id); if (!i || owns(id) || !spendFu(i.price)) return;
+  inv.owned.push(id); saveAll(); ding(); bang(4); toast(`买到了：${i.name}`);
+  if (i.suit) wear(id, true);
+  if (i.cat === '家园') { const before = houseLevel(); applyHomeDecor(); toast(`${i.name} 已经摆在你家门口`); if (houseLevel() > before) setTimeout(() => toast(`🏠 你家现在是 Lv.${houseLevel()} ${LEVELS[houseLevel() - 1]}`), 1600); }
+  if (i.cat === '表情') { renderEmotes(); setTimeout(() => emote(i.emote), 300); }
+  renderShop(); renderHome();
+}
+function wear(id, fresh) { const i = SHOP.find(x => x.id === id); inv.suit = inv.suit === i.suit && !fresh ? null : i.suit; saveAll(); refreshPlayer(); player.play('jump', 1); player.say(inv.suit ? `${i.name}，帅！` : '换回原本的衣服'); renderShop(); }
+function toggleDecor(id) { inv.off = decorOn(id) ? [...inv.off, id] : inv.off.filter(x => x !== id); saveAll(); applyHomeDecor(); renderShop(); renderHome(); }
+
+// ===================== 我的家 =====================
+function openHome() { renderHome(); $('#homeModal').hidden = false; }
+function renderHome() {
+  const lv = houseLevel(), n = SHOP.filter(i => i.cat === '家园' && owns(i.id)).length;
+  $('#homeLvName').textContent = `${me.name}家`; $('#homeLv').textContent = `Lv.${lv} ${LEVELS[lv - 1]}`;
+  const next = LV_NEED[lv]; $('#homeLvBar').style.width = (lv >= 5 ? 100 : Math.min(100, n / next * 100)) + '%';
+  $('#homeLvNext').textContent = lv >= 5 ? '已经是村里最豪华的家！' : `再买 ${next - n} 件家园装饰，升到 Lv.${lv + 1} ${LEVELS[lv]}`;
+  const v = daily.visitors || [], visits = v.filter(x => x.kind === 'visit').length, hbs = v.filter(x => x.kind === 'hb').length, wishes = v.filter(x => x.text).length;
+  const hot = Math.min(100, visits * 15 + hbs * 12 + wishes * 8 + lv * 5);
+  $('#hot').textContent = `🔥 今日热闹度 ${hot}`;
+  $('#visitStats').innerHTML = `<div class="stat"><b>${visits}</b>👤 来过你家</div><div class="stat"><b>${hbs}</b>🧧 收到红包</div><div class="stat"><b>${wishes}</b>💌 收到祝福</div><div class="stat"><b>${lv}</b>🏠 家园等级</div>`;
+  $('#visitList').innerHTML = v.length ? v.slice(-8).reverse().map(x => `<div class="msg"><b>${esc(x.name)}</b><span>${esc(x.line)}</span></div>`).join('') : '<p class="note">今天还没有人来，邻居们晚点可能会来串门。</p>';
+  const decs = SHOP.filter(i => i.cat === '家园');
+  $('#decorGrid').innerHTML = decs.map(i => `<div class="item ${owns(i.id) ? 'owned' : ''}"><div class="ic">${i.icon}</div><b>${i.name}</b>${owns(i.id) ? `<button class="btn" data-toggle="${i.id}">${decorOn(i.id) ? '收起来' : '摆出来'}</button>` : `<button class="btn gold" data-buy="${i.id}">🧧 ${i.price}</button>`}</div>`).join('');
+  $('#decorGrid').querySelectorAll('[data-toggle]').forEach(b => b.onclick = () => toggleDecor(b.dataset.toggle));
+  $('#decorGrid').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(b.dataset.buy));
+}
+$('#homeShop').onclick = () => { $('#homeModal').hidden = true; openShop('家园'); };
+$('#homeInvite').onclick = () => { $('#homeModal').hidden = true; openInvite(); };
+function addVisitor(name, kind, line, text) { daily.visitors = daily.visitors || []; daily.visitors.push({ name, kind, line, text: !!text }); saveAll(); }
+
+// ===================== 进屋拜年：客厅 =====================
+// 客厅搭在村子外面很远的地方（x=200），进门时把人传送过去，前墙做得很矮，像娃娃屋一样从外面看进去
+const ROOM_O = new THREE.Vector3(200, 0, 0);
+let room = null, outsideCam = null;
+const FAMILY = {
+  waipo: ['外公', { skin: '#f6c9a0', hair: 'cap', hairColor: '#d8d8d8', eyes: 'happy', mouth: 'smile', outfit: '#1f5a4a', acc: 'none' }, ['乖孙，外公教你下象棋！', '多吃点，太瘦了！', '外公年轻时候可是村里第一帅！']],
+  ergu: ['表哥', { skin: '#ffe0c4', hair: 'short', hairColor: '#2b1d16', eyes: 'dot', mouth: 'open', outfit: '#2f5fb3', acc: 'shades' }, ['我今年升职了，哈哈', '你也要加油啊！', '等下一起打游戏？']],
+  aming: ['阿明妈妈', { skin: '#e0a878', hair: 'buns', hairColor: '#2b1d16', eyes: 'happy', mouth: 'smile', outfit: '#e86a92', acc: 'flower' }, ['咖喱还很多，吃了才走！', '阿明说你很照顾他', '新年快乐，读书顺利！']],
+  boss: ['老板娘', { skin: '#ffe0c4', hair: 'long', hairColor: '#6b3f24', eyes: 'big', mouth: 'smile', outfit: '#c8102e', acc: 'none' }, ['我家老板就爱讲开工的事，别理他', '来，吃颗糖', '今年辛苦你了！']],
+  dabo: ['小表弟', { skin: '#ffe0c4', hair: 'short', hairColor: '#2b1d16', eyes: 'big', mouth: 'open', outfit: '#e8b33b', acc: 'none' }, ['新年快乐！红包呢红包呢？', '我考了一百分！', '陪我玩捉迷藏！'], true]
+};
+const CANDY = [['瓜子', '今年嘴甜，人缘超好'], ['花生', '好事一件接一件'], ['糖莲子', '学业连连进步'], ['糖冬瓜', '身体健康，节节高'], ['巧克力金币', '财运滚滚来'], ['冬瓜糖', '甜甜蜜蜜过一年']];
+const SHOWS = ['相声《我的 FYP》', '小品《二姑又来了》', '歌舞《恭喜恭喜》', '魔术《红包不见了》', '零点倒数特别节目', '杂技《叠罗汉拜年》'];
+const tvTexture = show => canvasTex(512, 296, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#c8102e'); gr.addColorStop(1, '#5a0010'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.textAlign = 'center'; g.fillStyle = '#ffd36b'; g.font = `bold 40px ${FONT}`; g.fillText('春节联欢晚会', w / 2, 76);
+  g.fillStyle = '#fff'; g.font = `bold ${Math.min(40, 440 / [...show].length * 1.1)}px ${FONT}`; g.fillText(show, w / 2, 168);
+  g.fillStyle = '#ffd36b'; g.font = `24px ${FONT}`; g.fillText('拜年村电视台 · 直播中 ●', w / 2, 252);
+});
+const photoTex = canvasTex(256, 200, (g, w, h) => { g.fillStyle = '#c9a24a'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff3d6'; g.fillRect(14, 14, w - 28, h - 28); g.textAlign = 'center'; g.font = `56px ${FONT}`; g.fillText('👴👵👨👩🧒', w / 2, 108); g.fillStyle = '#8b1a1a'; g.font = `bold 30px ${FONT}`; g.fillText('全家福', w / 2, 165); });
+function wishTex() {
+  const list = [{ from: '外婆', text: '乖孙新年快乐！' }, ...(msgs[me.id] || [])].slice(-6);
+  return canvasTex(400, 440, (g, w, h) => {
+    g.fillStyle = '#c8102e'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd36b'; g.lineWidth = 8; g.strokeRect(6, 6, w - 12, h - 12);
+    g.fillStyle = '#ffd36b'; g.textAlign = 'center'; g.font = `bold 40px ${FONT}`; g.fillText('祝福墙', w / 2, 58);
+    g.textAlign = 'left'; list.forEach((m, i) => { g.fillStyle = '#ffd36b'; g.font = `bold 24px ${FONT}`; g.fillText(m.from, 26, 110 + i * 54); g.fillStyle = '#fff'; g.font = `22px ${FONT}`; g.fillText(m.text.slice(0, 13), 26, 136 + i * 54); });
+  });
+}
+function buildRoom(z) {
+  const g = new THREE.Group(); g.position.copy(ROOM_O); scene.add(g);
+  const cols = [], zs = [], O = ROOM_O, h = z.h, wall = '#f3e3c3', own = z.kind === 'home';
+  const col = (x, zz, hx, hz) => cols.push({ x: O.x + x, z: O.z + zz, hx, hz });
+  const W = (x, zz) => new THREE.Vector3(O.x + x, 0, O.z + zz);
+  // 地板、地毯
+  const wood = canvasTex(256, 256, (c, w) => { c.fillStyle = '#b9824f'; c.fillRect(0, 0, w, w); c.strokeStyle = '#8a5a30'; c.lineWidth = 4; for (let i = 0; i <= 8; i++) { c.beginPath(); c.moveTo(0, i * 32); c.lineTo(w, i * 32); c.stroke(); } for (let r = 0; r < 8; r++) { const x = (r % 2) * 96 + 64; c.beginPath(); c.moveTo(x, r * 32); c.lineTo(x, r * 32 + 32); c.stroke(); } });
+  wood.wrapS = wood.wrapT = THREE.RepeatWrapping; wood.repeat.set(3, 2.5);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 10), new THREE.MeshToonMaterial({ map: wood, gradientMap: grad })); floor.rotation.x = -Math.PI / 2; floor.position.y = .02; floor.receiveShadow = true; g.add(floor);
+  const rug = mesh(new THREE.CircleGeometry(2.4, 40), '#b3121f', 0, .03, .2); rug.rotation.x = -Math.PI / 2; rug.castShadow = false; g.add(rug);
+  const rim = mesh(new THREE.RingGeometry(2.1, 2.25, 40), '#e8b33b', 0, .035, .2); rim.rotation.x = -Math.PI / 2; rim.castShadow = false; g.add(rim);
+  // 墙：后墙、两边墙是高的，前墙很矮（门口留空）
+  g.add(mesh(new THREE.BoxGeometry(12.3, 4.2, .3), wall, 0, 2.1, -5.1)); g.add(mesh(new THREE.BoxGeometry(12.3, 1, .32), '#8b1a1a', 0, .5, -5.08));
+  for (const s of [-1, 1]) {
+    g.add(mesh(new THREE.BoxGeometry(.3, 4.2, 10.2), wall, s * 6.1, 2.1, 0)); g.add(mesh(new THREE.BoxGeometry(.32, 1, 10.2), '#8b1a1a', s * 6.08, .5, 0));
+    g.add(mesh(new THREE.BoxGeometry(4.9, .8, .3), '#8b1a1a', s * 3.65, .4, 5.1)); g.add(mesh(new THREE.BoxGeometry(.3, 1.1, .3), '#5a1a1a', s * 1.25, .55, 5.1));
+  }
+  for (const zz of [-2.5, 1]) g.add(mesh(new THREE.BoxGeometry(12.2, .25, .25), '#6b3f24', 0, 4.1, zz));
+  for (const [x, zz] of [[-3, -2.5], [3, -2.5], [-3, 1], [3, 1]]) { const L = lanternMesh(.35); L.position.set(x, 3.45, zz); g.add(L); swingers.push(L); g.add(mesh(new THREE.CylinderGeometry(.015, .015, .3, 4), B('#3a0a10'), x, 3.95, zz, false)); }
+  // 后墙：福字、春联、柜子和年货
+  g.add(plane(1.7, 1.7, FU_TEX, 0, 3.0, -4.93));
+  for (const s of [-1, 1]) g.add(plane(.45, 2, coupletTex(h.couplet[s < 0 ? 0 : 1]), s * 1.5, 2.6, -4.93));
+  g.add(mesh(new THREE.BoxGeometry(3.2, 1, .8), '#5a2a1a', 0, .5, -4.4)); col(0, -4.4, 1.7, .5);
+  [[-1.1, 0], [-.85, 0], [-.6, 0], [-.97, 1], [-.72, 1], [-.85, 2]].forEach(([x, l]) => g.add(mesh(new THREE.SphereGeometry(.12, 10, 8), '#ff9a1a', x, 1.12 + l * .2, -4.3)));
+  for (const s of [-1, 1]) { g.add(mesh(new THREE.CylinderGeometry(.06, .06, .4, 8), '#c8102e', s * 1.4, 1.2, -4.45)); g.add(mesh(new THREE.SphereGeometry(.05, 8, 6), B('#ffcc33'), s * 1.4, 1.45, -4.45, false)); }
+  g.add(mesh(new THREE.CylinderGeometry(.32, .32, .2, 8), '#c8102e', .8, 1.1, -4.35));
+  // 八仙桌、四张凳子、全盒、茶具、年糕
+  g.add(mesh(new THREE.BoxGeometry(1.9, .12, 1.9), '#7a3a1a', 0, .82, 0));
+  for (const [x, zz] of [[-.8, -.8], [.8, -.8], [-.8, .8], [.8, .8]]) g.add(mesh(new THREE.BoxGeometry(.12, .8, .12), '#5a2a1a', x, .4, zz));
+  for (const [x, zz] of [[0, -1.4], [0, 1.4], [-1.4, 0], [1.4, 0]]) g.add(mesh(new THREE.CylinderGeometry(.28, .28, .5, 12), '#8b4a20', x, .25, zz));
+  col(0, 0, 1.05, 1.05);
+  const quanhe = new THREE.Group(); quanhe.position.set(0, .88, 0);
+  quanhe.add(mesh(new THREE.CylinderGeometry(.42, .42, .12, 8), '#c8102e')); quanhe.add(mesh(new THREE.CylinderGeometry(.43, .43, .02, 8), '#e8b33b', 0, .07, 0));
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; quanhe.add(mesh(new THREE.SphereGeometry(.05, 6, 5), ['#ffd36b', '#ff8fb1', '#7fd1ff', '#ffffff', '#8a4b20'][i % 5], Math.cos(a) * .27, .1, Math.sin(a) * .27, false)); }
+  g.add(quanhe);
+  const pot = new THREE.Group(); pot.position.set(.55, .88, -.5);
+  pot.add(mesh(new THREE.SphereGeometry(.16, 12, 10), '#f0ece4', 0, .14, 0)); const sp = mesh(new THREE.CylinderGeometry(.025, .04, .2, 6), '#f0ece4', .17, .18, 0); sp.rotation.z = -1; pot.add(sp); pot.add(mesh(new THREE.SphereGeometry(.05, 6, 5), '#c8102e', 0, .3, 0));
+  g.add(pot);
+  for (const [x, zz] of [[-.5, -.55], [-.55, .5], [.5, .55]]) g.add(mesh(new THREE.CylinderGeometry(.06, .05, .1, 10), '#f0ece4', x, .93, zz));
+  g.add(mesh(new THREE.CylinderGeometry(.25, .25, .03, 16), '#ffffff', -.5, .9, 0));
+  for (let i = 0; i < 3; i++) g.add(mesh(new THREE.BoxGeometry(.12, .06, .18), '#a0622d', -.55 + i * .05, .94 + i * .04, 0));
+  // 沙发和电视（春晚）
+  g.add(mesh(new THREE.BoxGeometry(1, .5, 2.4), '#c8102e', -3.0, .25, -1.6)); g.add(mesh(new THREE.BoxGeometry(.3, .6, 2.4), '#a50c1e', -2.6, .7, -1.6)); col(-2.9, -1.6, .6, 1.3);
+  g.add(mesh(new THREE.BoxGeometry(.6, .8, 1.8), '#5a2a1a', -5.6, .4, -1.6)); col(-5.6, -1.6, .4, 1);
+  g.add(mesh(new THREE.BoxGeometry(.1, 1.25, 2.05), '#111111', -5.62, 1.5, -1.6));
+  const tv = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.1), new THREE.MeshBasicMaterial({ map: tvTexture(rand(SHOWS)) })); tv.position.set(-5.55, 1.5, -1.6); tv.rotation.y = Math.PI / 2; g.add(tv);
+  // 右边：梅花盆栽、全家福（自己家挂祝福墙）
+  const plum = new THREE.Group(); plum.position.set(4.9, 0, -4.0);
+  plum.add(mesh(new THREE.CylinderGeometry(.4, .3, .55, 12), '#2f5fb3', 0, .27, 0));
+  for (let i = 0; i < 5; i++) { const br = mesh(new THREE.CylinderGeometry(.03, .05, 1.4, 5), '#5a3825', Math.cos(i * 1.3) * .2, 1.1, Math.sin(i * 1.3) * .2, false); br.rotation.z = Math.cos(i * 2) * .5; br.rotation.x = Math.sin(i * 2) * .4; plum.add(br); }
+  for (let i = 0; i < 22; i++) plum.add(mesh(new THREE.SphereGeometry(.08, 6, 5), i % 3 ? '#ff8fb1' : '#ffffff', (Math.random() - .5) * 1.1, 1.2 + Math.random() * .9, (Math.random() - .5) * 1.1, false));
+  g.add(plum); col(4.9, -4.0, .5, .5);
+  const pic = plane(own ? 2 : 1.4, own ? 2.2 : 1.1, own ? wishTex() : photoTex, 5.93, own ? 2.3 : 2.4, 0); pic.rotation.y = -Math.PI / 2; g.add(pic);
+  // 区域
+  zs.push({ kind: 'exit', pos: W(0, 4.3), r: 1.3, title: '门口' });
+  zs.push({ kind: 'table', pos: W(0, 1.6), r: 1.2, title: '八仙桌', key: z.key });
+  zs.push({ kind: 'tv', pos: W(-1.6, -1.6), r: 1.3, title: '看电视' });
+  if (own) zs.push({ kind: 'wall', pos: W(4.8, 0), r: 1.6, title: '我的祝福墙' });
+  let family = null;
+  const fam = FAMILY[z.key];
+  if (fam) {
+    family = new Chara(fam[1], fam[0], 'npc'); family.root.position.copy(W(-3.2, 2.2)); family.root.rotation.y = Math.PI / 2;
+    if (fam[3]) family.root.scale.setScalar(.78);
+    const fz = { kind: 'family', pos: W(-3.2, 2.2), r: 1.5, title: fam[0], host: family, h: { id: z.key + '_fam', name: fam[0], lines: fam[2], hb: .3 }, kid: !!fam[3], ang: 0 };
+    zs.push(fz); family.fz = fz;
+  }
+  if (z.host) zs.push({ kind: 'host', pos: W(2.4, .3), r: 1.5, title: h.name || h.plaque, host: z.host, h: z.h, key: z.key });
+  return {
+    g, z, zones: zs, colliders: cols, tv, family, hostSpot: W(2.4, -1.2),
+    bounds: { x0: O.x - 5.6, x1: O.x + 5.6, z0: O.z - 4.6, z1: O.z + 4.7 },
+    dispose() { scene.remove(g); if (family) family.remove(); }
+  };
+}
+function fade(fn) { const f = $('#fade'); f.style.opacity = 1; setTimeout(() => { fn(); setTimeout(() => f.style.opacity = 0, 80); }, 320); }
+function enterHouse(z) {
+  if (room) return;
+  path = null; tone(520, .1, .2); setTimeout(() => tone(660, .1, .25), 120);
+  fade(() => {
+    room = buildRoom(z);
+    outsideCam = { yaw, pitch, dist }; yaw = 0; pitch = .62; dist = 6.4; camYawTarget = null; camFocus = null;
+    player.pos.copy(ROOM_O).add(new THREE.Vector3(0, 0, 3.6)); player.root.rotation.y = Math.PI; player.targetYaw = Math.PI;
+    if (z.host) {
+      z.host.root.position.copy(room.hostSpot); z.host.homePos = room.hostSpot.clone(); z.host.homeYaw = 0; z.host.root.rotation.y = 0; z.host.gather = null;
+      setTimeout(() => { z.host.play('wave', 1.4); z.host.say(z.kind === 'friend' ? '快进来坐！' : rand(['快进来坐！', '外面冷，进来进来！', '来来来，先吃颗糖！'])); }, 500);
+    } else setTimeout(() => player.say('回到家啦～'), 400);
+    if (room.family) setTimeout(() => { room.family.play('wave', 1.2); room.family.say(rand(room.family.fz.h.lines)); }, 1400);
+    curZone = null; renderActs(); firstFrame = true;
+    if (!stats.inside.includes(z.key)) { stats.inside.push(z.key); saveAll(); checkAch(); }
+  });
+}
+function exitRoom(then) {
+  if (!room) return;
+  fade(() => {
+    const z = room.z; room.dispose();
+    if (z.host) { z.host.root.position.copy(z.hostOut); z.host.homePos = z.hostOut.clone(); z.host.homeYaw = z.hostYaw; z.host.root.rotation.y = z.hostYaw; z.host.targetYaw = z.hostYaw; }
+    player.pos.copy(z.pos); player.faceTo(0, z.pos.z); player.root.rotation.y = player.targetYaw;
+    ({ yaw, pitch, dist } = outsideCam); yaw = player.root.rotation.y + Math.PI;
+    room = null; curZone = null; renderActs(); firstFrame = true;
+    then && then();
+  });
+}
+function doTea(z) {
+  faceEachOther(z); player.play('bow', 1.2); player.say(rand(['请喝茶！', '敬您一杯茶，新年快乐！', '喝茶喝茶～']));
+  const cup = mesh(new THREE.CylinderGeometry(.07, .06, .12, 10), '#f0ece4'); scene.add(cup);
+  const a = ROOM_O.clone().add(new THREE.Vector3(.5, .95, .55)), b = z.host.pos.clone().add(new THREE.Vector3(0, 1.0, 0));
+  tween(.9, k => { cup.position.lerpVectors(a, b, k); cup.position.y += Math.sin(k * Math.PI) * .5; }, () => setTimeout(() => scene.remove(cup), 900));
+  setTimeout(() => {
+    z.host.play('bow', 1); z.host.say(rand(['好孝顺！来，红包拿去', '乖，茶很香！', '哎呀，这么懂事！']), 2800); addFu(3); ding();
+    if (Math.random() < .35) setTimeout(() => openHB(z.h.name), 1200);
+  }, 1100);
+}
+function eatCandy(z) {
+  player.faceTo(ROOM_O.x, ROOM_O.z); const k = 'candy_' + z.key; daily[k] = (daily[k] || 0) + 1; saveAll();
+  const [c, mean] = rand(CANDY); player.play('throw', .5);
+  setTimeout(() => { player.say(`吃到${c}：${mean}`, 3000); tone(990, .12, .2); }, 400);
+  if (daily[k] <= 5) addFu(1); else setTimeout(() => room && room.zones.find(q => q.host) && room.zones.find(q => q.host).host.say('糖吃太多会蛀牙哦！'), 1500);
+}
+function eatNiangao(z) {
+  player.faceTo(ROOM_O.x, ROOM_O.z); player.play('throw', .5); const k = 'ng_' + z.key;
+  setTimeout(() => player.say('年糕甜甜，步步高升！', 2600), 400);
+  if (!daily[k]) { daily[k] = 1; saveAll(); addFu(3); }
+}
+function watchTV() {
+  player.faceTo(ROOM_O.x - 6, player.pos.z);
+  const show = rand(SHOWS); room.tv.material.map = tvTexture(show); room.tv.material.needsUpdate = true;
+  player.say(`正在播：${show}`, 2600); tone(523, .08, .2); tone(659, .08, .2, 'sine', .15); tone(784, .08, .3, 'sine', .3);
+  setTimeout(() => { const who = (room && (room.zones.find(q => q.host && q.kind !== 'exit') || {}).host); who && who.say(rand(['哈哈哈哈好好笑！', '今年春晚不错哦', '这个我年轻时也看过！'])); addFu(2); }, 1800);
+}
+function doFamily(z) {
+  faceEachOther(z); player.play('bow', 1.1); player.say(rand(GREET)); ding();
+  setTimeout(() => { z.host.play(z.kid ? 'jump' : 'wave', 1.3); z.host.say(rand(z.h.lines)); addFu(1); if (!z.kid && Math.random() < .3) setTimeout(() => openHB(z.h.name), 1000); }, 1100);
+}
+function giveKid(z) {
+  faceEachOther(z);
+  if (!spendFu(10)) return;
+  player.play('throw', .6); player.say('乖，红包拿去！');
+  setTimeout(() => { z.host.play('jump', 1.6); z.host.say(rand(['谢谢哥哥姐姐！祝你暴富！', '耶！我要买玩具！', '谢谢！你是最好的！'])); bang(3); }, 700);
+}
+
+// ===================== 玩家之间的红包（用链接传） =====================
+let sendAmt = 88, sendChain = [];
+function openSend(chain = []) {
+  sendChain = chain; sendAmt = 88;
+  $('#sendTitle').textContent = chain.length ? '🧧 把红包传下去' : '🧧 给朋友发红包';
+  $('#amts').innerHTML = [66, 88, 168, 288].map(a => `<button data-a="${a}" class="${a === sendAmt ? 'on' : ''}">${a}</button>`).join('');
+  $('#amts').querySelectorAll('button').forEach(b => b.onclick = () => { sendAmt = +b.dataset.a; $('#amts').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#sendGo').textContent = `包好红包（扣 ${sendAmt} 福气）`; });
+  $('#sendGo').textContent = `包好红包（扣 ${sendAmt} 福气）`;
+  $('#sendChain').hidden = !chain.length; $('#sendChain').textContent = chain.length ? `这只红包已经传了 ${chain.length} 个人：${chain.join(' → ')} → 你` : '';
+  $('#sendModal').hidden = false;
+}
+$('#sendGo').onclick = () => {
+  if (!spendFu(sendAmt)) return;
+  const chain = [...sendChain, me.name].slice(-60);
+  const pk = { i: rid(), fid: me.id, f: me.name, a: sendAmt, m: ($('#sendMsg').value || '恭喜发财').slice(0, 30), c: chain };
+  stats.sentHb++; saveAll(); checkAch(); player.play('throw', .6); player.say('红包包好了！'); ding();
+  $('#sendModal').hidden = true;
+  openShareLink('🧧 红包包好了', `${sendAmt} 福气红包，发给朋友，他们打开就能领。领完还可以再传下去。`, location.origin + location.pathname + '#hb=' + enc(pk), `${me.name}给你发了一个 ${sendAmt} 福气红包 🧧 快来拜年村领！`);
+};
+function showRecv(pk, after) {
+  const mine = pk.fid === me.id, got = claimed.includes(pk.i);
+  $('#recvTitle').textContent = mine ? '这是你自己发的红包' : `${pk.f} 给你发了红包`;
+  const hb = $('#recvHb'); let opened = false;
+  hb.innerHTML = `<div class="seal">開</div><div>${esc(pk.m)}</div><div style="font-size:12px;opacity:.8">${pk.a} 福气</div>`;
+  $('#recvChain').textContent = `这只红包已经传了 ${pk.c.length} 个人：${pk.c.join(' → ')}`;
+  $('#recvBtns').hidden = true; modalClose.recvModal = after || null;
+  hb.onclick = () => {
+    if (opened) return; opened = true;
+    if (mine || got) { hb.innerHTML = `<div class="res">${mine ? '发给朋友吧～' : '你已经领过了'}<small>${pk.a} 福气</small></div>`; $('#recvBtns').hidden = false; return; }
+    hb.classList.add('shaking'); buzz([20, 20, 20]);
+    setTimeout(() => {
+      hb.classList.remove('shaking'); hb.innerHTML = `<div class="res">福气 +${pk.a}<small>谢谢老板！恭喜发财！</small></div>`;
+      claimed.push(pk.i); store.set('claimed', claimed.slice(-200)); addFu(pk.a); stats.hb++; saveAll(); checkAch(); bang(5);
+      addVisitor(pk.f, 'hb', `送你 ${pk.a} 福气红包：「${pk.m}」`, true);
+      $('#recvChain').textContent = `这只红包已经传了 ${pk.c.length + 1} 个人：${pk.c.join(' → ')} → 你`;
+      $('#recvBtns').hidden = false;
+    }, 650);
+  };
+  $('#passOn').onclick = () => { $('#recvModal').hidden = true; openSend(pk.c); };
+  $('#recvModal').hidden = false;
+}
+
+// ===================== 拍照：我的春节卡 =====================
+let photoMode = false, pendingShot = null;
+function takePhoto() {
+  closePops();
+  // 转身面向镜头，背景就是你刚才看着的地方
+  player.faceTo(camera.position.x, camera.position.z); player.root.rotation.y = player.targetYaw;
+  photoMode = true; document.body.classList.add('photo'); player.play('wave', 1.4); player.say('新年快乐！', 1400);
+  setTimeout(() => { pendingShot = shot => { photoMode = false; document.body.classList.remove('photo'); makeCard(shot); }; }, 900);
+}
+function makeCard(shot) {
+  const img = new Image();
+  img.onload = () => {
+    const W = 720, H = 1180, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#d61f3a'); bg.addColorStop(1, '#7a0010'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#ffd36b'; g.lineWidth = 6; g.strokeRect(24, 24, W - 48, H - 48);
+    g.fillStyle = '#ffd36b'; g.textAlign = 'center'; g.font = `bold 58px ${FONT}`; g.fillText('2027 我的春节', W / 2, 110);
+    g.font = `26px ${FONT}`; g.fillText(`${me.name} · 拜年村`, W / 2, 152);
+    const s = Math.min(img.width, img.height * .85), sx = (img.width - s) / 2, sy = Math.max(0, (img.height - s) / 2 - img.height * .05);
+    g.save(); g.beginPath(); g.roundRect ? g.roundRect(60, 180, 600, 600, 24) : g.rect(60, 180, 600, 600); g.clip(); g.drawImage(img, sx, sy, s, s, 60, 180, 600, 600); g.restore();
+    g.strokeStyle = '#ffd36b'; g.lineWidth = 4; g.strokeRect(60, 180, 600, 600);
+    const lv = houseLevel(), persona = me.persona ? PERSONA[me.persona] : null;
+    const items = [['🧧 福气', me.fu.toLocaleString()], ['👥 拜年', stats.houses.length + ' 户'], ['🧧 收到红包', stats.hb + ' 个'], ['💌 送出祝福', stats.msgs + ' 条'], ['🏠 家园', `Lv.${lv} ${LEVELS[lv - 1]}`], ['🔮 人格', persona ? persona[1] : '还没测']];
+    items.forEach(([k, v], i) => { const x = i % 2 ? 540 : 200, y = 840 + Math.floor(i / 2) * 82; g.fillStyle = '#ffd36b'; g.font = `24px ${FONT}`; g.fillText(k, x, y); g.fillStyle = '#ffffff'; g.font = `bold 34px ${FONT}`; g.fillText(v, x, y + 40); });
+    g.fillStyle = '#ffd36b'; g.font = `bold 30px ${FONT}`; g.fillText('今年，线上也要拜年。', W / 2, H - 60);
+    const url = c.toDataURL('image/jpeg', .9);
+    $('#photoImg').src = url; $('#photoDl').href = url; $('#photoModal').hidden = false;
+    $('#photoShare').onclick = async () => {
+      try { const blob = await (await fetch(url)).blob(), file = new File([blob], '我的春节.jpg', { type: 'image/jpeg' }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: '2027 我的春节', text: '今年，线上也要拜年 🧧' }); return; } } catch (e) {}
+      openInvite();
+    };
+    stats.photo++; saveAll(); snapshotYear(); checkAch();
+  };
+  img.src = shot;
+}
+
+// ===================== 成就 =====================
+function checkAch() {
+  if (achBusy) return; achBusy = true;
+  for (const [id, ic, name, , fn, reward] of ACH) {
+    if (achDone.includes(id)) continue;
+    const [n, m] = fn(stats);
+    if (n >= m) { achDone.push(id); store.set('ach', achDone); setTimeout(() => toast(`🏆 成就达成：${ic} ${name}  福气 +${reward}`), 600); addFu(reward); setDot('bMore', true); }
+  }
+  achBusy = false;
+}
+function openAch() {
+  $('#achList').innerHTML = ACH.map(([id, ic, name, desc, fn, reward]) => { const [n, m] = fn(stats), ok = achDone.includes(id); return `<div class="ach ${ok ? '' : 'lockd'}"><div class="ic">${ic}</div><div><b>${name}</b>${desc}</div><span>${ok ? '✓ 达成' : `${Math.min(n, m).toLocaleString()}/${m.toLocaleString()}`}</span></div>`; }).join('');
+  $('#achModal').hidden = false; setDot('bMore', false);
+}
+function setDot(id, on) { const b = $('#' + id); let d = b.querySelector('.dot'); if (on && !d) { d = document.createElement('i'); d.className = 'dot'; b.appendChild(d); } if (!on && d) d.remove(); }
+
+// ===================== 春节人格测试 =====================
+function openQuiz() {
+  let i = 0; const pick = [];
+  const step = () => {
+    if (i >= QUIZ.length) return result();
+    const [q, opts] = QUIZ[i];
+    $('#quizBody').innerHTML = `<p class="note" style="text-align:center;margin:0">第 ${i + 1} / ${QUIZ.length} 题</p><div class="q">${q}</div>` + opts.map((o, k) => `<button class="btn choice" data-k="${k}">${o[0]}</button>`).join('');
+    $('#quizBody').querySelectorAll('button').forEach(b => b.onclick = () => { pick.push(opts[+b.dataset.k][1]); i++; step(); });
+  };
+  const result = () => {
+    const cnt = {}; pick.forEach(p => cnt[p] = (cnt[p] || 0) + 1);
+    const type = Object.keys(PERSONA).sort((a, b) => (cnt[b] || 0) - (cnt[a] || 0))[0];
+    const [ic, name, kw] = PERSONA[type], idx = k => Math.min(100, 70 + (cnt[k] || 0) * 9 + (name.length * 7 + k.length * 3) % 9);
+    const scores = [['🧧 红包指数', idx('hb')], ['💰 暴富指数', idx('rich')], ['❤️ 人缘指数', idx('waipo')], ['🍊 年味指数', idx('party')]];
+    me.persona = type; saveAll();
+    const W = 720, H = 1000, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#d61f3a'); bg.addColorStop(1, '#7a0010'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#ffd36b'; g.lineWidth = 6; g.strokeRect(24, 24, W - 48, H - 48);
+    g.textAlign = 'center'; g.fillStyle = '#ffd36b'; g.font = `bold 48px ${FONT}`; g.fillText('2027 春节人格卡', W / 2, 110);
+    g.font = `140px ${FONT}`; g.fillText(ic, W / 2, 290);
+    g.font = `26px ${FONT}`; g.fillText('你的春节人格是', W / 2, 360); g.fillStyle = '#fff'; g.font = `bold 60px ${FONT}`; g.fillText(name, W / 2, 440);
+    scores.forEach(([k, v], j) => { const y = 530 + j * 80; g.fillStyle = '#ffd36b'; g.font = `28px ${FONT}`; g.textAlign = 'left'; g.fillText(k, 90, y); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(300, y - 24, 280, 26); g.fillStyle = '#ffd36b'; g.fillRect(300, y - 24, 280 * v / 100, 26); g.fillStyle = '#fff'; g.font = `bold 30px ${FONT}`; g.fillText(String(v), 600, y); });
+    g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `30px ${FONT}`; g.fillText(`今年关键词：${kw}`, W / 2, 890);
+    g.fillStyle = '#ffd36b'; g.font = `24px ${FONT}`; g.fillText(`${me.name} · 拜年村`, W / 2, 940);
+    const url = c.toDataURL('image/jpeg', .9);
+    $('#quizBody').innerHTML = `<img id="quizImg" src="${url}" alt="春节人格卡"><div class="row"><a class="btn" href="${url}" download="春节人格卡.jpg" style="text-align:center;text-decoration:none">下载</a><button class="btn gold" id="quizShare">分享给朋友</button></div>`;
+    $('#quizShare').onclick = async () => { try { const blob = await (await fetch(url)).blob(), file = new File([blob], '春节人格卡.jpg', { type: 'image/jpeg' }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: `我的春节人格是「${name}」，你呢？🧧` }); return; } } catch (e) {} openInvite(); };
+    addFu(20); ding();
+  };
+  step(); $('#quizModal').hidden = false;
+}
+
+// ===================== 随机事件 =====================
+let eventTimer = 50, pickups = [], parade = null, caishen = null;
+function banner(text, goKey, ms = 6000) {
+  $('#bannerText').textContent = text; $('#banner').hidden = false;
+  const go = $('#bannerGo'); go.hidden = !goKey; go.onclick = () => { goTo(zoneBy(goKey)); $('#banner').hidden = true; };
+  clearTimeout(banner._t); banner._t = setTimeout(() => $('#banner').hidden = true, ms);
+}
+function randomEvent() {
+  const list = ['hbrain', 'hbrain', 'parade', 'caishen', 'call', 'neighbor', 'neighbor'];
+  const e = rand(list.filter(x => !(x === 'caishen' && caishen) && !(x === 'parade' && parade)));
+  if (e === 'hbrain') {
+    banner('🧧 有人撒红包！快在附近捡！'); bang(6);
+    for (let i = 0; i < 9; i++) {
+      const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * 5;
+      let x = player.pos.x + Math.cos(a) * r, z = player.pos.z + Math.sin(a) * r; if (blocked(x, z)) { x = player.pos.x * .5; z = player.pos.z + (Math.random() - .5) * 6; }
+      const m = mesh(new THREE.BoxGeometry(.35, .48, .07), '#e0182f', x, 6 + Math.random() * 3, z); scene.add(m);
+      pickups.push({ m, y: .5, life: 25, amt: 5 + Math.floor(Math.random() * 16) });
+    }
+  }
+  if (e === 'parade') {
+    banner('🦁 舞狮队正在经过大街！走过去沾沾福气'); drum(16);
+    const l = makeLion(); l.g.position.set(0, 0, maxZ); l.g.rotation.y = Math.PI; scene.add(l.g); parade = { l, t: 0, got: false };
+  }
+  if (e === 'caishen') spawnCaishen(60);
+  if (e === 'call') phoneCall();
+  if (e === 'neighbor') {
+    const n = rand(NPCS), amt = rand([10, 20, 30]);
+    addVisitor(n.name, 'visit', `来你家拜年，留下 ${amt} 福气红包`, true);
+    (msgs[me.id] = msgs[me.id] || []).push({ from: n.name, text: rand(['新年快乐！你家真漂亮！', '恭喜发财，明年也要来我家哦！', '路过你家，顺便拜个年～']) }); store.set('msgs', msgs);
+    addFu(amt); banner(`${n.name === '外婆' ? '👵' : '🏠'} ${n.name}来你家拜年，留下 ${amt} 福气红包和祝福`, null, 5000); ding();
+  }
+}
+function spawnCaishen(sec) {
+  if (caishen) return;
+  const c = new Chara({ skin: '#ffe0c4', hair: 'short', hairColor: '#2b1d16', eyes: 'happy', mouth: 'smile', outfit: '#c8102e', acc: 'none' }, '财神爷', 'god', 'bigcaishen');
+  c.root.position.set(0, 0, -12.5); c.root.rotation.y = 0; c.homeYaw = 0;
+  const z = { key: 'caishen', kind: 'caishen', pos: new THREE.Vector3(0, 0, -10.6), r: 2.2, title: '财神爷', host: c, h: { name: '财神爷', lines: ['恭喜发财！'] } };
+  zones.push(z); caishen = { c, z, left: sec, given: false };
+  burst(new THREE.Vector3(0, 2, -12.5), ['#ffd36b', '#ffffff'], 80, 4, .5, 1.4, -1); gong();
+  banner('🤑 财神爷来村口了！快去拜一拜', 'caishen', 7000);
+}
+function doCaishen() {
+  const z = caishen.z; faceEachOther(z); player.play('bow3', 2.4); player.say('财神爷新年好！', 2500);
+  setTimeout(() => {
+    z.host.play('wave', 1.4);
+    if (caishen.given) { z.host.say('哈哈，红包已经给过你啦～'); return; }
+    caishen.given = true; z.host.say('恭喜发财，红包拿来……不对，红包拿去！', 3000); setTimeout(() => openHB('财神爷', 188), 900);
+  }, 2400);
+}
+function removeCaishen() { if (!caishen) return; burst(caishen.c.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), ['#ffd36b'], 50, 3, .5, 1.2, -1); caishen.c.remove(); zones.splice(zones.indexOf(caishen.z), 1); if (curZone === caishen.z) { curZone = null; renderActs(); } caishen = null; }
+function phoneCall() {
+  const ring = setInterval(() => tone(880, .1, .2, 'square'), 600);
+  $('#phoneText').textContent = '📳 嘟嘟……'; $('#phoneBtns').innerHTML = '<button class="btn" id="ph1">挂掉</button><button class="btn gold" id="ph2">接听</button>';
+  $('#phoneModal').hidden = false;
+  $('#ph1').onclick = () => { clearInterval(ring); $('#phoneModal').hidden = true; };
+  $('#ph2').onclick = () => {
+    clearInterval(ring); ding(); $('#phoneText').textContent = '乖孙，你怎么还没回来吃饭？外婆煮了你最爱吃的！';
+    $('#phoneBtns').innerHTML = '<button class="btn" id="ph3">晚点</button><button class="btn gold" id="ph4">马上回去！</button>';
+    $('#ph3').onclick = () => { $('#phoneModal').hidden = true; };
+    $('#ph4').onclick = () => { $('#phoneModal').hidden = true; addFu(10); toast('外婆很开心，福气 +10'); goTo(zoneBy('waipo')); };
+  };
+}
+function updateEvents(dt) {
+  for (let i = pickups.length - 1; i >= 0; i--) {
+    const p = pickups[i]; p.life -= dt;
+    p.m.position.y = Math.max(p.y + Math.sin(T * 3 + i) * .1, p.m.position.y - dt * 6); p.m.rotation.y += dt * 2;
+    if (Math.hypot(p.m.position.x - player.pos.x, p.m.position.z - player.pos.z) < 1.1 && p.m.position.y < 1.5) {
+      addFu(p.amt); player.say(`+${p.amt} 🧧`, 900); burst(p.m.position.clone(), ['#ffd36b', '#ff3b3b'], 20, 2, .3, .6, -2); tone(1200, .1, .15); scene.remove(p.m); pickups.splice(i, 1); continue;
+    }
+    if (p.life <= 0) { scene.remove(p.m); pickups.splice(i, 1); }
+  }
+  if (parade) {
+    parade.t += dt; const l = parade.l, z = maxZ - parade.t * 2.2;
+    l.g.position.set(Math.sin(parade.t * 1.3) * 1.2, Math.abs(Math.sin(T * 7)) * .3, z); l.head.rotation.x = Math.sin(T * 9) * .3;
+    if (!parade.got && l.g.position.distanceTo(player.pos) < 3) { parade.got = true; const n = 15 * boost('lion'); addFu(n); player.say(`舞狮送福！+${n}`); burst(l.g.position.clone().add(new THREE.Vector3(0, 2, 0)), rand(FW), 50, 3, .45, 1.2); }
+    if (z < -22) { scene.remove(l.g); parade = null; }
+  }
+  if (caishen) { caishen.left -= dt; if (caishen.left <= 0 && !(todayTheme()[3] === 'caishen')) removeCaishen(); }
+}
+
+// ===================== 年兽（每晚 20:00） =====================
+let nian = null, nianTick = 0;
+const nianDoneToday = () => store.get('nianDay', '') === todayStr();
+const isNianTime = () => { const d = new Date(); return params.has('nian') || (d.getHours() === 20 && d.getMinutes() < 20); };
+function spawnNian() {
+  const n = makeNian(); n.g.position.set(0, 0, -16); scene.add(n.g);
+  nian = { ...n, hp: 450, max: 450, help: 0 };
+  const z = { key: 'nian', kind: 'nian', pos: new THREE.Vector3(0, 0, -11.6), r: 3.6, title: '年兽来了！' }; zones.push(z); nian.z = z;
+  $('#nianBar').hidden = false; updateNianBar(); gong(); bang(10);
+  banner('🐲 年兽来了！全村到村口集合！', 'nian', 8000);
+  for (const q of zones) if (q.host && q.kind === 'npc') { q.host.gather = new THREE.Vector3((Math.random() - .5) * 8, 0, -10 - Math.random() * 2); }
+}
+function updateNianBar() { $('#nianHp').textContent = `${Math.max(0, Math.ceil(nian.hp))} / ${nian.max}`; $('#nianHpBar').style.width = Math.max(0, nian.hp / nian.max * 100) + '%'; }
+function hitNian(d, kind) {
+  if (!nian || nian.hp <= 0) return;
+  player.faceTo(0, -16); behindView(0, -16); player.play(kind === 'hb' ? 'throw' : 'hit', .5);
+  if (kind === 'bang') bang(4); if (kind === 'gong') gong(); if (kind === 'hb') tone(1200, .12, .2);
+  const head = nian.g.position.clone().add(new THREE.Vector3((Math.random() - .5) * 2, 3 + Math.random(), 1));
+  burst(head, kind === 'hb' ? ['#e0182f', '#ffd36b'] : ['#ff3b3b', '#ffd36b', '#ffffff'], 30, 3, .45, .7, -3);
+  nian.hp -= d; nian.shake = .25; player.say(`-${d}`, 600); updateNianBar(); buzz(20);
+  if (nian.hp <= 0) defeatNian();
+}
+function defeatNian() {
+  const n = nian; banner('🎉 全村击败年兽！', null, 6000); store.set('nianDay', todayStr()); stats.nian++; saveAll();
+  for (let i = 0; i < 8; i++) setTimeout(() => burst(new THREE.Vector3((Math.random() - .5) * 12, 8 + Math.random() * 6, -16), rand(FW), 90, 6, .7, 1.6), i * 250);
+  bang(16); tween(1.6, k => { n.g.position.y = -k * 4; n.g.rotation.y = k * 6; }, () => scene.remove(n.g));
+  zones.splice(zones.indexOf(n.z), 1); if (curZone === n.z) { curZone = null; renderActs(); }
+  for (const q of zones) if (q.host) q.host.gather = null;
+  setTimeout(() => { $('#nianBar').hidden = true; openHB('年兽宝箱', 120); checkAch(); }, 1800);
+  nian = null;
+}
+function updateNian(dt) {
+  if (!nian) { if (onb >= 99 && isNianTime() && !nianDoneToday()) spawnNian(); return; }
+  nian.shake = Math.max(0, (nian.shake || 0) - dt);
+  nian.g.position.x = Math.sin(T * 30) * nian.shake * .6; nian.head.rotation.x = Math.sin(T * 2) * .15; nian.g.rotation.y = Math.sin(T * .7) * .4;
+  nianTick -= dt;
+  if (nianTick <= 0 && nian.hp > 0) {
+    nianTick = 1.6;
+    const helpers = zones.filter(q => q.host && q.kind === 'npc').map(q => q.host.tag.textContent), who = rand(helpers), dmg = 3 + Math.floor(Math.random() * 4);
+    nian.hp -= dmg; updateNianBar(); $('#nianLog').textContent = `${who} ${rand(['敲锣', '放鞭炮', '跺脚', '撒红包'])} -${dmg}`;
+    if (Math.random() < .25) { const h = zones.find(q => q.host && q.host.tag.textContent === who); h && h.host.play('hit', .5); }
+    if (nian.hp <= 0) return defeatNian();
+  }
+  if (!isNianTime() && nian.hp > 0) { banner('🐲 年兽跑掉了，明晚 20:00 再来！'); scene.remove(nian.g); zones.splice(zones.indexOf(nian.z), 1); $('#nianBar').hidden = true; for (const q of zones) if (q.host) q.host.gather = null; nian = null; }
+}
+
+// ===================== 除夕跨年 =====================
+const NY_MS = new Date(2027, 1, 6, 0, 0, 0).getTime();
+const eveOffset = params.has('eve') ? NY_MS - Date.now() - 75000 : 0; // ?eve=1：75 秒后跨年，用来预览
+const eveFlags = {};
+function updateEve() {
+  const s = (NY_MS - (Date.now() + eveOffset)) / 1000;
+  if (s > 600 || s < -40) { if (eveFlags.big) { $('#bigCount').hidden = true; eveFlags.big = false; } return; }
+  const once = (k, f) => { if (!eveFlags[k]) { eveFlags[k] = true; f(); } };
+  if (s <= 600 && s > 300) once('b600', () => banner('🧧 还有 10 分钟，新年就到了！全村到村口集合', 'temple', 8000));
+  if (s <= 300) once('gather', () => { banner('👵 大家都到村口了！', null, 5000); zones.forEach(q => { if (q.host) { const i = zones.indexOf(q); q.host.gather = new THREE.Vector3(Math.cos(i) * 5, 0, -14 + Math.sin(i) * 3); } }); });
+  if (s <= 120) once('lion', () => { banner('🦁 舞狮队集合！', null, 4000); lion.t = 130; drum(20); });
+  if (s <= 60 && s > 10) once('b60', () => banner('🎆 还有 1 分钟！', null, 5000));
+  if (s <= 10 && s > 0) { const n = Math.ceil(s); if (eveFlags.n !== n) { eveFlags.n = n; $('#bigCount').className = ''; $('#bigCount').textContent = n; $('#bigCount').hidden = false; eveFlags.big = true; tone(600 + (10 - n) * 40, .2, .3, 'triangle'); } }
+  if (s <= 0) {
+    once('ny', () => {
+      $('#bigCount').className = 'msg'; $('#bigCount').textContent = '新年快乐！🧧'; $('#bigCount').hidden = false; eveFlags.big = true;
+      bang(30); gong(); zones.forEach(q => q.host && q.host.play('jump', 2));
+      player.play('jump', 2);
+      setTimeout(() => { if (!store.get('eveGift2027', false)) { store.set('eveGift2027', true); openHB('2027 第一份福气', 888); } }, 3500);
+      setTimeout(() => { $('#bigCount').hidden = true; eveFlags.big = false; }, 6000);
+    });
+    if (Math.random() < .5) skyFirework();
+  }
+}
+
+// ===================== 新手 3 分钟 =====================
+function setOnb(n) {
+  onb = n; store.set('onb', n); document.body.classList.toggle('onb', n < 99);
+  const bar = $('#onbBar'), btns = $('#onbBtns');
+  const show = (text, buttons) => { $('#onbText').innerHTML = text; btns.innerHTML = buttons.map((b, i) => `<button class="btn ${i === buttons.length - 1 ? 'gold' : ''}" data-i="${i}">${b[0]}</button>`).join(''); btns.querySelectorAll('button').forEach(b => b.onclick = buttons[+b.dataset.i][1]); bar.hidden = false; };
+  bar.hidden = true;
+  if (n === 0) { $('#welcomeName').textContent = me.name; $('#welcomeModal').hidden = false; }
+  if (n === 1) show('👵 外婆：「乖孙到了没？快来外婆家！」', [['👵 去外婆家', () => goTo(zoneBy('waipo'))]]);
+  if (n === 3) show('👵 外婆：「去福安宫求个签吧！」', [['🎋 去福安宫', () => goTo(zoneBy('temple'))]]);
+  if (n === 4) show('🏠 你的朋友也可以来你家拜年。<br>把链接发给一个朋友吧！', [['先逛逛', () => setOnb(99)], ['📤 邀请一个朋友', () => { openInvite(); setOnb(99); }]]);
+  if (n >= 99) { renderActs(); }
+  if (n === 99 && firstTime) setTimeout(() => toast('解锁：商店 · 我的家 · 发红包 · 拍照 🎉'), 600);
+}
+$('#welcomeGo').onclick = () => { $('#welcomeModal').hidden = true; audio(); setOnb(1); };
+function onArrive(z) {
+  if (onb === 1 && z.key === 'waipo') {
+    $('#onbBar').hidden = true; faceEachOther(z); z.greeted = true;
+    z.host.play('wave', 1.6); z.host.say('乖孙来啦！外婆给你包了红包～', 3000);
+    setTimeout(() => { player.play('bow', 1.1); player.say('外婆新年快乐！'); ding(); }, 1200);
+    setTimeout(() => openHB('外婆', 88, () => { setOnb(2); setTimeout(() => setOnb(3), 600); }), 2600);
+  }
+  if (onb === 3 && z.key === 'temple') { $('#onbBar').hidden = true; onQianDone = () => { $('#qianModal').hidden = true; setOnb(4); }; setTimeout(openQian, 500); }
+}
+
+// ===================== 今日推荐 =====================
+function suggestion() {
+  if (nian) return ['🐲 年兽来袭！快去村口', 'nian'];
+  if (caishen) return ['🤑 财神爷在村口，快去拜', 'caishen'];
+  if (daily.bai.length < 3) { const n = NPCS.find(x => !daily.bai.includes(x.id)); return [`去${n.name}家拜年（${daily.bai.length}/3）`, n.id]; }
+  if (!daily.qian) return ['去福安宫求一支签', 'temple'];
+  if (!daily.lion) return ['去舞狮台看舞狮', 'lion'];
+  if (!daily.tree) return ['摇一摇红包树', 'tree'];
+  if (!daily.chest) return ['今日功课完成，去开宝箱', 'daily'];
+  const d = new Date(); if (d.getHours() < 20 && !nianDoneToday()) return ['今晚 20:00 年兽来袭，记得回来', null];
+  return ['回家装修，让家更热闹', me.id];
+}
+let lastSug = '';
+function renderGuide() { const [t, k] = suggestion(); if (t === lastSug) return; lastSug = t; $('#guideText').textContent = t; $('#guideGo').hidden = !k; $('#guideGo').onclick = () => k === 'daily' ? ($('#bDaily').click()) : goTo(zoneBy(k)); }
+
+// ===================== 造型 =====================
+let editing = false, draft = null;
+function renderEditor() {
+  $('#optRows').innerHTML = ROWS.map(([k, label, isColor]) => `<div class="opt-row"><label>${label}</label><div class="chips">${OPT[k].map(x => { const v = val(x), on = draft[k] === v ? ' on' : ''; return isColor ? `<button class="chip dot${on}" data-k="${k}" data-v="${v}" style="background:${v}" aria-label="${v}"></button>` : `<button class="chip${on}" data-k="${k}" data-v="${v}">${x[1]}</button>`; }).join('')}</div></div>`).join('');
+}
+$('#optRows').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; draft[b.dataset.k] = b.dataset.v; player.setAvatar(draft, null); renderEditor(); player.play('wave', 1); });
+$('#randomBtn').onclick = () => { draft = randomAvatar(); player.setAvatar(draft, null); renderEditor(); player.play('jump', 1); };
+function openEditor() { closePops(); draft = { ...me.avatar }; editing = true; path = null; $('#nameInput').value = me.name; renderEditor(); player.setAvatar(draft, null); $('#editorModal').hidden = false; document.body.classList.add('editing'); renderActs(); }
+function closeEditor() { editing = false; $('#editorModal').hidden = true; document.body.classList.remove('editing'); refreshPlayer(); renderActs(); }
+$('#editorClose').onclick = closeEditor;
+$('#saveBtn').onclick = () => {
+  const name = $('#nameInput').value.trim() || me.name; me.name = name; me.avatar = { ...draft }; saveAll();
+  player.setName(name); homeZone.R.plaque.material.map = plaqueTex(name + '家'); homeZone.R.plaque.material.needsUpdate = true;
+  closeEditor(); if (inv.suit) toast('提示：你正穿着商店的服装，可以在商店里脱下'); player.play('wave', 1.4); player.say('新年快乐！');
+};
+
+// ===================== 右侧按钮 =====================
+$('#bDaily').onclick = () => { closePops(); renderDaily(); $('#dailyModal').hidden = false; setDot('bDaily', false); };
+$('#bShop').onclick = () => { closePops(); openShop(); };
+$('#bHome').onclick = () => { closePops(); openHome(); };
+$('#bSend').onclick = () => { closePops(); openSend(); };
+$('#bPhoto').onclick = takePhoto;
+$('#bEmote').onclick = () => { $('#moreMenu').hidden = true; renderEmotes(); $('#emotes').hidden = !$('#emotes').hidden; };
+$('#bMore').onclick = () => { $('#emotes').hidden = true; $('#moreMenu').hidden = !$('#moreMenu').hidden; };
+$('#moreMenu').querySelectorAll('button').forEach(b => b.onclick = () => {
+  closePops(); const m = b.dataset.m;
+  if (m === 'look') openEditor(); if (m === 'ach') openAch(); if (m === 'quiz') openQuiz(); if (m === 'share') openInvite(); if (m === 'wall') openWall();
+  if (m === 'music') { audio(); toast(toggleMusic() ? '音乐开' : '音乐关'); }
+});
+if (checkin.last !== todayStr()) setDot('bDaily', true);
+
+// ===================== 小地图 =====================
+const mini = $('#mini').getContext('2d');
+function drawMini() {
+  const W = 184, S = 4, cx = player.pos.x, cz = player.pos.z, m = (x, z) => [W / 2 + (x - cx) * S, W / 2 + (z - cz) * S];
+  mini.clearRect(0, 0, W, W);
+  if (room) { // 屋里的小地图
+    const R = room.bounds; mini.fillStyle = 'rgba(185,130,79,.7)'; const [rx, ry] = m(R.x0 - .4, R.z0 - .4); mini.fillRect(rx, ry, (R.x1 - R.x0 + .8) * S, (R.z1 - R.z0 + .8) * S);
+    mini.fillStyle = '#5a2a1a'; for (const c of room.colliders) { const [x, y] = m(c.x - c.hx, c.z - c.hz); mini.fillRect(x, y, c.hx * 2 * S, c.hz * 2 * S); }
+    mini.font = '22px sans-serif'; mini.textAlign = 'center'; mini.textBaseline = 'middle';
+    for (const z of room.zones) { const [x, y] = m(z.pos.x, z.pos.z); const ic = { exit: '🚪', tv: '📺', table: '🍬', wall: '📜' }[z.kind]; if (ic) mini.fillText(ic, x, y); }
+    mini.save(); mini.translate(W / 2, W / 2); mini.rotate(-player.root.rotation.y + Math.PI); mini.fillStyle = '#ffd36b'; mini.strokeStyle = '#3a0a10'; mini.lineWidth = 3; mini.beginPath(); mini.moveTo(0, -14); mini.lineTo(10, 10); mini.lineTo(0, 5); mini.lineTo(-10, 10); mini.closePath(); mini.fill(); mini.stroke(); mini.restore();
+    return;
+  }
+  mini.fillStyle = 'rgba(201,165,122,.5)'; const [x0, y0] = m(-4.2, -26); mini.fillRect(x0, y0, 8.4 * S, (maxZ + 30) * S);
+  mini.beginPath(); const [px0, pz0] = m(0, -17); mini.arc(px0, pz0, 10 * S, 0, Math.PI * 2); mini.fill();
+  mini.fillStyle = '#a3121f'; for (const c of colliders) { if (c.hx < .5) continue; const [x, y] = m(c.x - c.hx, c.z - c.hz); mini.fillRect(x, y, c.hx * 2 * S, c.hz * 2 * S); }
+  mini.font = '22px sans-serif'; mini.textAlign = 'center'; mini.textBaseline = 'middle';
+  for (const z of zones) { const [x, y] = m(z.pos.x, z.pos.z); const ic = { temple: '⛩', lion: '🦁', tree: '🧧', home: '🏠', caishen: '🤑', nian: '🐲' }[z.kind]; if (ic) mini.fillText(ic, x, y); }
+  mini.fillStyle = '#ffd36b'; for (const p of pickups) { const [x, y] = m(p.m.position.x, p.m.position.z); mini.fillRect(x - 3, y - 3, 6, 6); }
+  mini.fillStyle = '#ffffff'; for (const w of walkers) { const [x, y] = m(w.pos.x, w.pos.z); mini.fillRect(x - 3, y - 3, 6, 6); }
+  const [, k] = suggestion(), t = k && k !== 'daily' && zoneBy(k);
+  if (t) { let [x, y] = m(t.pos.x, t.pos.z); x = clamp(x, 12, W - 12); y = clamp(y, 12, W - 12); mini.fillText('⭐', x, y); }
+  mini.save(); mini.translate(W / 2, W / 2); mini.rotate(-player.root.rotation.y + Math.PI);
+  mini.fillStyle = '#ffd36b'; mini.strokeStyle = '#3a0a10'; mini.lineWidth = 3; mini.beginPath(); mini.moveTo(0, -14); mini.lineTo(10, 10); mini.lineTo(0, 5); mini.lineTo(-10, 10); mini.closePath(); mini.fill(); mini.stroke(); mini.restore();
+}
+
+// ===================== 主循环 =====================
+const tmp = new THREE.Vector3(), camTarget = new THREE.Vector3();
+function placeLabel(el, pos, h) {
+  if (el.hidden) return;
+  tmp.set(pos.x, pos.y + h, pos.z); const far = tmp.distanceTo(camera.position) > 28; tmp.project(camera);
+  if (far || tmp.z > 1 || Math.abs(tmp.x) > 1.2 || Math.abs(tmp.y) > 1.2) { el.style.visibility = 'hidden'; return; }
+  el.style.visibility = ''; el.style.transform = `translate(${(tmp.x * .5 + .5) * innerWidth}px,${(-tmp.y * .5 + .5) * innerHeight}px) translate(-50%,-100%)`;
+}
+let last = performance.now(), T = 0, slowT = 0, homeFwT = 3;
+function frame(now) {
+  requestAnimationFrame(frame); // 先排下一帧：就算这一帧出错，游戏也不会停
+  const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt;
+  movePlayer(dt);
+  for (const w of walkers) {
+    if (!w.goal) { w.wait -= dt; w.speed = 0; if (w.wait <= 0) w.goal = { x: (Math.random() - .5) * 6, z: -10 + Math.random() * (maxZ + 6) }; }
+    else { const dx = w.goal.x - w.pos.x, dz = w.goal.z - w.pos.z, d = Math.hypot(dx, dz); if (d < .3) { w.goal = null; w.wait = 1 + Math.random() * 3; } else { w.pos.x += dx / d * 1.4 * dt; w.pos.z += dz / d * 1.4 * dt; w.speed = 1.4; w.targetYaw = Math.atan2(dx, dz); } }
+    if (w.pos.distanceTo(player.pos) < 2.2 && T - w.saidAt > 9) { w.saidAt = T; w.say(rand(PASSERBY)); w.faceTo(player.pos.x, player.pos.z); }
+  }
+  for (const z of zones) if (z.host) {
+    const h = z.host;
+    if (h.gather) { const dx = h.gather.x - h.pos.x, dz = h.gather.z - h.pos.z, d = Math.hypot(dx, dz); if (d > .3) { h.pos.x += dx / d * 3 * dt; h.pos.z += dz / d * 3 * dt; h.speed = 3; h.targetYaw = Math.atan2(dx, dz); } else { h.speed = 0; h.faceTo(0, -16); } continue; }
+    if (h.homePos && h.pos.distanceTo(h.homePos) > .3) { const dx = h.homePos.x - h.pos.x, dz = h.homePos.z - h.pos.z, d = Math.hypot(dx, dz); h.pos.x += dx / d * 3 * dt; h.pos.z += dz / d * 3 * dt; h.speed = 3; h.targetYaw = Math.atan2(dx, dz); continue; }
+    h.speed = 0;
+    const d = h.pos.distanceTo(player.pos);
+    if (d < 6) h.faceTo(player.pos.x, player.pos.z); else if (h.homeYaw != null) h.targetYaw = h.homeYaw;
+    if (d > 9) z.greeted = false;
+  }
+  for (const c of charas) c.update(dt);
+  updateZones(); updateTweens(dt); updateBursts(dt); updateSmoke(dt); updateEvents(dt); updateNian(dt);
+  swingers.forEach((s, i) => s.rotation.z = Math.sin(T * 1.6 + i) * .07);
+  // 屋里：小表弟绕着桌子跑，家人看着你；镜头不让转到墙后面
+  if (room) {
+    const f = room.family;
+    if (f) {
+      const near = f.pos.distanceTo(player.pos) < 2.2;
+      if (f.fz.kid && !near && !f.action) { f.fz.ang += dt * .9; const nx = ROOM_O.x + Math.cos(f.fz.ang) * 2.7, nz = ROOM_O.z + Math.sin(f.fz.ang) * 2.4; f.targetYaw = Math.atan2(nx - f.pos.x, nz - f.pos.z); f.pos.set(nx, 0, nz); f.speed = 2.5; }
+      else { f.speed = 0; if (f.pos.distanceTo(player.pos) < 5) f.faceTo(player.pos.x, player.pos.z); }
+      f.fz.pos.copy(f.pos);
+    }
+    yaw = clamp(angDiff(0, yaw), -.9, .9); pitch = Math.max(pitch, .42); dist = Math.min(dist, 7);
+    if (camYawTarget != null) camYawTarget = clamp(angDiff(0, camYawTarget), -.9, .9);
+  }
+  if (lion.t > 0) { lion.t -= dt; const k = T * 7; lion.g.position.y = .62 + Math.abs(Math.sin(k)) * .45; lion.g.rotation.y = Math.sin(T * 2.5) * .7; lion.head.rotation.x = Math.sin(k * 1.3) * .35; lion.head.position.y = 1.05 + Math.sin(k) * .12; if (lion.t <= 0) { lion.g.position.y = .62; lion.g.rotation.y = 0; lion.head.rotation.x = 0; lion.head.position.y = 1.05; } }
+  else lion.head.rotation.x = Math.sin(T * 1.5) * .06;
+  if (tree.t > 0) { tree.t -= dt; tree.g.rotation.z = Math.sin(T * 40) * .04 * tree.t; if (tree.t <= 0) tree.g.rotation.z = 0; }
+  fwTimer -= dt; if (fwTimer <= 0) { fwTimer = (todayTheme()[3] === 'firework' ? 1.2 : 2.5) + Math.random() * 3; skyFirework(); }
+  if (homeFireworks) { homeFwT -= dt; if (homeFwT <= 0) { homeFwT = 4 + Math.random() * 3; const p = homeZone.toW(3.9, 4.4); burst(new THREE.Vector3(p.x, 9 + Math.random() * 3, p.z), rand(FW), 70, 5, .6, 1.5, -2.5); } }
+  // 随机事件、除夕、推荐（每 0.25 秒）
+  slowT -= dt;
+  if (slowT <= 0) {
+    slowT = .25; updateEve(); renderGuide();
+    if (onb >= 99 && !anyModal() && !nian) { eventTimer -= .25; if (eventTimer <= 0) { eventTimer = 120 + Math.random() * 90; randomEvent(); } }
+    if (todayTheme()[3] === 'caishen' && !caishen && onb >= 99) spawnCaishen(9e9);
+    drawMini();
+  }
+  // 镜头
+  if (camYawTarget != null) { yaw += angDiff(yaw, camYawTarget) * Math.min(1, dt * 3); if (Math.abs(angDiff(yaw, camYawTarget)) < .01) camYawTarget = null; }
+  camTarget.set(player.pos.x, 1.2, player.pos.z);
+  if (camFocus) camTarget.lerp(tmp.set(camFocus.x, 1.2, camFocus.z), .5);
+  let desired; const ry = player.root.rotation.y;
+  if (editing) { desired = new THREE.Vector3(player.pos.x + Math.sin(ry) * 4.6, 1.0, player.pos.z + Math.cos(ry) * 4.6); camTarget.set(player.pos.x, -.15, player.pos.z); }
+  else if (photoMode) { const pd = camera.aspect < 1 ? 6.2 : 4; desired = new THREE.Vector3(player.pos.x + Math.sin(ry) * pd, 1.7, player.pos.z + Math.cos(ry) * pd); camTarget.set(player.pos.x, 1.0, player.pos.z); } // 竖屏照片会裁成正方形，所以退远一点
+  else desired = new THREE.Vector3(camTarget.x + Math.sin(yaw) * dist * Math.cos(pitch), camTarget.y + dist * Math.sin(pitch), camTarget.z + Math.cos(yaw) * dist * Math.cos(pitch));
+  if (firstFrame) { camera.position.copy(desired); firstFrame = false; } else camera.position.lerp(desired, 1 - Math.exp(-dt * (photoMode ? 12 : 8)));
+  camera.lookAt(camTarget);
+  sun.position.set(player.pos.x - 12, 22, player.pos.z + 10); sun.target.position.copy(player.pos);
+  for (const c of charas) { placeLabel(c.tag, c.pos, 2.05); placeLabel(c.bub, c.pos, 2.4); }
+  // 拍照时：挡在镜头和你中间的人先藏起来
+  for (const c of charas) {
+    if (c === player) continue;
+    let vis = true;
+    if (photoMode) {
+      const ax = camera.position.x, az = camera.position.z, bx = player.pos.x - ax, bz = player.pos.z - az, L2 = bx * bx + bz * bz || 1;
+      const k = ((c.pos.x - ax) * bx + (c.pos.z - az) * bz) / L2;
+      if (k > -.1 && k < 1.05) vis = Math.hypot(ax + bx * k - c.pos.x, az + bz * k - c.pos.z) > 1.1;
+    }
+    c.root.visible = vis;
+  }
+  renderer.render(scene, camera);
+  if (pendingShot) { const f = pendingShot; pendingShot = null; f(canvas.toDataURL('image/jpeg', .9)); }
+
+}
+
+// ===================== 开始 =====================
+$('#fuNum').textContent = (me.fu || 0).toLocaleString();
+{ const t = todayTheme(); $('#themeChip').textContent = `${t[0]} 今天：${t[1]} · ${t[2]}`; }
+renderEmotes(); renderGuide(); snapshotYear();
+requestAnimationFrame(frame);
+setTimeout(() => { $('#loading').style.opacity = 0; setTimeout(() => $('#loading').remove(), 600); }, 500);
+document.body.classList.toggle('onb', onb < 99);
+const startOnb = () => { if (onb < 99) setOnb(onb === 2 ? 3 : onb); };
+if (pendingPacket) setTimeout(() => showRecv(pendingPacket, startOnb), 900); else setTimeout(startOnb, 700);
+// ?debug=1：测试用。step(秒) 可以在画面隐藏时手动推进游戏
+if (params.has('debug')) window.__bn = { player, zones, camera, get cam() { return { yaw, pitch, dist, camYawTarget, camFocus, photoMode, editing }; }, get path() { return path; }, goTo, zoneBy, get onb() { return onb; }, get fu() { return me.fu; }, step(s) { for (let i = 0; i < s * 30; i++) frame(last + 1000 / 30); }, randomEvent, spawnCaishen, openShop, buy, openHome, takePhoto, openQuiz, openAch, openSend, showRecv, get daily() { return daily; }, behindView, hitNian, get nian() { return nian; }, enterHouse, exitRoom, get room() { return room; }, get curZone() { return curZone; } };
+if (params.has('nian') || params.has('eve')) setTimeout(() => toast(params.has('eve') ? '预览模式：75 秒后跨年' : '预览模式：年兽现在就来'), 1200);
+</script>
+</body>
+</html>
