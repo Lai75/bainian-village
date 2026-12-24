@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { model } from './models.js';
 import { DISHES, TALKS } from './home-data.js';
+import { pickReply, lineOf } from './table-talk.js';
 
 // ---------------- 内容表：想改吉祥话，改这里 ----------------
 // 捞生下料：[料, 吉祥话, 颜色]
@@ -17,6 +18,7 @@ const TASTE = ['，太好吃了！', '，好香！', '，再来一口！', '，�
 const THANKS = ['哎哟，这么乖！你也吃！', '谢谢！你自己也夹啊！', '有你夹的特别香！', '够了够了，碗都满了！'];
 const CHIME = ['对对对！', '哈哈哈！', '说得好，干杯！', '来，先吃菜！', '我也是这样想！'];
 
+const NICK = ['阿福', '阿旺', '阿乐', '阿宝', '阿吉', '阿满', '阿喜', '阿顺']; // 同桌街坊的称呼
 const STEP = 1.35, ADD = TOSS.length * STEP, LIFT = 9, VIEW = [.8, 1.25, 1.05, -.8]; // VIEW = 每张桌坐下时镜头的方向
 const SPOT = [[-4.7, -10.9], [-11.4, -12.9], [-10.4, -15.9], [12.6, -14.9]]; // 从哪里走近桌子
 const rand = a => a[Math.random() * a.length | 0], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -45,11 +47,16 @@ class Shreds {
 /** ctx 见 index.html 里 new Feast(...) */
 export class Feast {
   constructor(ctx) {
-    Object.assign(this, ctx); this.seat = null; this.shows = new Map(); this.plates = new Map(); this.finale = 0; this.look = 0; this.give = 'me';
+    Object.assign(this, ctx); this.seat = null; this.shows = new Map(); this.plates = new Map(); this.finale = 0; this.look = 0; this.give = 'me'; this.log = []; this.last = []; this.shift = 0;
     this.zoneList = this.street.tableAt.map(([x, z], t) => { const zn = { key: 'feast_' + t, kind: 'feast', pos: new THREE.Vector3(SPOT[t][0], 0, SPOT[t][1]), r: 1.8, title: '年夜饭大圆桌', obj: this.street.tableObj[t], t }; this.zones.push(zn); return zn; });
-    this.street.quiet = p => this.shows.size > 0 || (this.seat && !this.street.diners.some(d => d.p === p && d.t === this.seat.t)); // 坐下后只听自己这桌；捞生时大家只喊吉祥话
+    this.street.quiet = p => this.shows.size > 0 || this.talking || (this.seat && !this.street.diners.some(d => d.p === p && d.t === this.seat.t)); // 坐下后只听自己这桌；捞生时大家只喊吉祥话
     this.ui.bar.querySelector('#feastTap').addEventListener('pointerdown', e => { e.preventDefault(); this.tap(); });
+    const { chat, input } = this.ui; chat.querySelector('#tcClose').onclick = () => this.closeTalk();
+    const go = () => { const v = input.value; input.value = ''; this.say(v); }; chat.querySelector('#tcSend').onclick = () => { go(); input.focus(); };
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); go(); } if (e.key === 'Escape') this.closeTalk(); });
+    const vv = window.visualViewport, kb = () => { chat.style.setProperty('--kb', Math.max(0, innerHeight - vv.height - vv.offsetTop) + 'px'); chat.style.setProperty('--vh', vv.height + 'px'); this.scroll(); }; if (vv) { vv.addEventListener('resize', kb); vv.addEventListener('scroll', kb); } // 手机键盘弹出来时，聊天框跟着往上
   }
+  get talking() { return !this.ui.chat.hidden; }
   // ---- 座位 ----
   at(t, i, r = 1.38) { const [x, z] = this.street.tableAt[t], a = i / 8 * Math.PI * 2 + t * .4; return { x: x + Math.sin(a) * r, z: z + Math.cos(a) * r, a }; }
   sitters() { return this.remotes().filter(rp => rp.where === 'street' && rp.chara.pose === 'sit'); }
@@ -63,16 +70,16 @@ export class Feast {
   place(t, i) { const s = this.at(t, i), P = this.player; this.seat = { t, i }; P.pos.set(s.x, 0, s.z); P.root.rotation.y = P.targetYaw = s.a + Math.PI; P.pose = 'sit'; P.sitY = .04; P.speed = 0; P.out = this.zoneList[t].pos.clone(); }
   sit(t) {
     const i = this.pick(t); if (i == null) return this.toast('这一桌坐满了，去旁边那桌吧');
-    this.place(t, i); this.cam.enter(VIEW[t], t === 3 ? .76 : 1); this.player.play('wave', 1); this.player.say('大家新年好！'); this.sfx.ding();
+    this.log = []; this.last = []; this.place(t, i); this.cam.enter(VIEW[t], t === 3 ? .76 : 1); this.player.play('wave', 1); this.player.say('大家新年好！'); this.sfx.ding();
     const near = this.street.diners.filter(d => d.t === t && !d.p.away); setTimeout(() => near.length && this.street.say(rand(near).p, rand(['来来来，坐！', '就等你开动了！', '快坐，菜要凉了！'])), 900);
     if (!this.tipped) { this.tipped = true; this.toast('可以夹菜、干杯、聊天。按「捞生」全桌一起来！'); }
     this.refresh();
   }
   // 站起来（自己按的，或走路、进屋等任何原因）之后收尾
-  left() { this.seat = null; this.player.dining = false; this.cam.leave(); document.body.classList.remove('louing'); this.ui.bar.hidden = true; this.ui.modal.hidden = true; this.look = 0; this.refresh(); }
+  left() { this.seat = null; this.player.dining = false; this.cam.leave(); document.body.classList.remove('louing'); this.ui.bar.hidden = true; this.ui.modal.hidden = true; this.closeTalk(); this.look = 0; this.refresh(); }
   acts(t) {
     if (!this.seat) return [['🪑', '坐下', () => this.sit(t), .4]];
-    if (this.shows.has(this.seat.t)) return [];
+    if (this.shows.has(this.seat.t) || this.talking) return [];
     return [['🥗', '捞生', () => this.begin()], ['🥢', '夹菜', () => this.openFood()], ['🥂', '干杯', () => this.cheer(), 1.6], ['💬', '聊天', () => this.openTalk()], ['🧍', '起来', () => { this.standUp(); this.left(); }, .3]];
   }
   send(act, o = {}) { this.net(({ type: 'feast', act, t: this.seat.t, i: this.seat.i, ...o })); }
@@ -107,21 +114,37 @@ export class Feast {
     if (!remote) { this.player.say(rand(CHEER)); this.reward('feast_cheer', 2, 3); this.send('cheer'); }
   }
   openTalk() {
-    const { title, body, modal } = this.ui, list = TALKS.map((q, k) => [Math.random(), k]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(q => q[1]); title.textContent = '💬 和同桌聊聊';
-    body.innerHTML = list.map(k => `<button class="btn choice" data-k="${k}">${this.esc(TALKS[k].q)}</button>`).join('') + '<p class="note">也可以用左下角的聊天栏，同桌的朋友都看得到。</p>';
-    body.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { modal.hidden = true; if (!this.seat) return; const k = +b.dataset.k, a = Math.random() * TALKS[k].a.length | 0, who = Math.random() * 8 | 0; this.talk(this.player, this.seat.t, k, a, who); this.send('talk', { k, a, who }); this.reward('feast_talk', 2, 5); this.mark('talk'); });
-    modal.hidden = false;
+    if (!this.seat) return; const { chat, chips, input } = this.ui, list = TALKS.map((q, k) => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
+    chips.innerHTML = list.map(k => `<button data-k="${k}">${this.esc(TALKS[k].q)}</button>`).join(''); chips.scrollLeft = 0;
+    chips.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { if (!this.seat) return; const k = +b.dataset.k, a = Math.random() * TALKS[k].a.length | 0, who = Math.random() * 8 | 0; this.talk(this.player, this.seat.t, k, a, who, this.meName()); this.send('talk', { k, a, who }); this.reward('feast_talk', 2, 5); this.mark('talk'); });
+    chat.hidden = false; document.body.classList.add('tabletalk'); this.draw(); this.refresh(); if (matchMedia('(pointer: fine)').matches) input.focus();
   }
-  talk(c, t, k, a, who) { // 每台电脑都由同一个位置的街坊回答
-    c.say(TALKS[k].q, 2800); const n = this.npcs(t); if (!n.length) return;
-    setTimeout(() => this.street.say(n[who % n.length], TALKS[k].a[a], 4200), 1500); if (n.length > 1) setTimeout(() => this.street.say(n[(who + 1) % n.length], CHIME[(k + a) % CHIME.length]), 4600);
+  closeTalk() { if (!this.talking) return; this.ui.input.blur(); this.ui.chat.hidden = true; document.body.classList.remove('tabletalk'); this.refresh(); }
+  // 自己打的字：同桌朋友看得到，街坊会接话。有朋友在时，街坊只在听懂话题时才插嘴
+  say(raw) {
+    const text = String(raw || '').trim().slice(0, 60); if (!text || !this.seat) return; const { t } = this.seat, n = this.npcs(t).length;
+    let re = n ? pickReply(text, this.last[t]) : null; if (re && this.friends(t) && !re.known && re.b < 0) re = null;
+    if (re) { const keep = re.b >= 0 && this.last[t]; re = { r: re.r, a: re.a, b: re.b, who: keep ? keep.who : Math.random() * 8 | 0 }; }
+    this.heard(t, this.player, this.meName(), text, re); this.send('say', { text, re }); this.reward('feast_talk', 2, 5); this.mark('talk');
+  }
+  heard(t, c, name, text, re) {
+    const mine = this.seat && this.seat.t === t; c.say(text, 3800); this.line(name, text); if (mine) this.put(name, text, c === this.player ? 'me' : 'fr');
+    const ans = re && lineOf(re); this.last[t] = ans ? { r: re.r | 0, a: re.a | 0, b: re.b == null ? -1 : re.b | 0, who: re.who & 7 } : null; if (ans) this.reply(t, re.who & 7, ans.replace('{n}', () => name), 1100 + ans.length * 45);
+  }
+  reply(t, who, text, wait) { setTimeout(() => { const n = this.street.diners.filter(d => d.t === t && !d.p.away); if (!n.length || this.shows.has(t) || this.inRoom()) return; const d = n[who % n.length]; this.street.say(d.p, text, 4200); if (this.seat && this.seat.t === t) this.put(NICK[(t * 3 + d.i) % 8], text, 'np'); }, wait); }
+  put(name, text, kind) { this.log.push({ name, text, kind }); if (this.log.length > 40) this.log.shift(); if (this.talking) this.draw(); }
+  draw() { this.ui.log.innerHTML = this.log.map(m => `<div class="tc-m ${m.kind}">${m.kind === 'me' ? '' : `<small>${this.esc(m.name)}</small>`}<span>${this.esc(m.text)}</span></div>`).join('') || '<p class="tc-empty">打字说句话，同桌的人会回你</p>'; this.scroll(); }
+  scroll() { this.ui.log.scrollTop = 1e6; }
+  talk(c, t, k, a, who, name = '朋友') { // 点现成的问题：每台电脑都由同一个位置的街坊回答
+    c.say(TALKS[k].q, 2800); if (this.seat && this.seat.t === t) this.put(String(name).slice(0, 20), TALKS[k].q, c === this.player ? 'me' : 'fr'); this.last[t] = null; const n = this.npcs(t).length;
+    if (n) this.reply(t, who, TALKS[k].a[a], 1500); if (n > 1) this.reply(t, who + 1, CHIME[(k + a) % CHIME.length], 4600);
   }
   npcs(t) { return this.street.diners.filter(d => d.t === t && !d.p.away).map(d => d.p); }
   charas(t) { const l = this.seat && this.seat.t === t ? [this.player] : []; for (let i = 0; i < 8; i++) { const f = this.friendAt(t, i); if (f) l.push(f.chara); } return l; }
 
   // ---- 捞生 ----
   begin() { if (!this.seat || this.shows.has(this.seat.t)) return; this.start(this.seat.t); this.send('lou'); this.player.say('来来来，大家一起捞生！'); this.sfx.gong(); }
-  start(t) { if (this.shows.has(t)) return; const [x, z] = this.street.tableAt[t]; this.shows.set(t, { t, age: 0, step: -1, mine: 0, sent: 0, sendT: 0, counts: new Map(), auto: 0, yell: 0, sh: new Shreds(this.street.g, x, z) }); this.ui.modal.hidden = true; this.refresh(); }
+  start(t) { if (this.shows.has(t)) return; const [x, z] = this.street.tableAt[t]; this.shows.set(t, { t, age: 0, step: -1, mine: 0, sent: 0, sendT: 0, counts: new Map(), auto: 0, yell: 0, sh: new Shreds(this.street.g, x, z) }); if (this.seat && this.seat.t === t) { this.ui.modal.hidden = true; this.closeTalk(); } this.refresh(); }
   tap() { const s = this.seat && this.shows.get(this.seat.t); if (!s || s.age < ADD || s.age > ADD + LIFT || s.mine >= 110) return; s.mine++; this.lift(s); this.sfx.tap(this.height(s)); this.player.play('lift', .45); }
   height(s) { let n = s.mine; for (const v of s.counts.values()) n += v; return Math.min(18.8, .8 + n * .1); }
   lift(s) { s.sh.toss(1.2 + this.height(s) * .28); }
@@ -154,7 +177,8 @@ export class Feast {
     if (ev.act === 'lou') { this.start(t); if (rp) rp.chara.say('来来来，大家一起捞生！'); if (mine) { this.sfx.gong(); this.toast(`${ev.from || '朋友'} 开始捞生，一起来！`); } }
     else if (ev.act === 'n') { const s = this.shows.get(t); if (s && !s.done && s.counts.size < 8) { const v = clamp(ev.n | 0, 0, 110); if (v > (s.counts.get(ev.fromId) || 0)) { s.counts.set(ev.fromId, v); this.lift(s); } } }
     else if (ev.act === 'cheer') this.cheer({ t });
-    else if (ev.act === 'talk' && rp && TALKS[ev.k] && TALKS[ev.k].a[ev.a]) this.talk(rp.chara, t, ev.k, ev.a, Math.abs(ev.who | 0));
+    else if (ev.act === 'say' && rp) { const text = String(ev.text || '').slice(0, 60); if (text) { this.heard(t, rp.chara, String(ev.from || '朋友').slice(0, 20), text, ev.re && typeof ev.re === 'object' ? ev.re : null); if (mine) this.sfx.pop(); } }
+    else if (ev.act === 'talk' && rp && TALKS[ev.k] && TALKS[ev.k].a[ev.a]) this.talk(rp.chara, t, ev.k, ev.a, Math.abs(ev.who | 0), ev.from);
     else if (ev.act === 'eat' && Object.hasOwn(DISHES, ev.d)) {
       const d = DISHES[ev.d], to = ev.to & 7; this.serve(t, to, ev.d); if (rp) { rp.chara.play('eat', 1.5); rp.chara.say(to === i ? d.name + TASTE[0] : `来，吃${d.name}！`); }
       if (ev.toId === this.meId() && mine) { this.toast(`🥢 ${ev.from} 夹了${d.name}给你：「${d.mean}」`); this.sfx.ding(); this.reward('feast_got', 2, 5); setTimeout(() => this.player.say(rand(THANKS)), 1200); }
@@ -175,6 +199,7 @@ export class Feast {
       this.finale -= dt; if ((this.fwT -= dt) < 0) { this.fwT = this.fwRate * (.6 + Math.random() * .8); this.sky(); }
       if (this.glyphs.length && (this.glyphT -= dt) < 0) { this.glyphT = 2.9; this.sky(this.glyphs.shift()); }
     }
+    this.shift += ((this.talking ? 1 : 0) - this.shift) * Math.min(1, dt * 5);
     this.look += ((this.seat && this.finale > 0 ? 1 : 0) - this.look) * Math.min(1, dt * 1.6);
   }
 }
