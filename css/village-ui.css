@@ -811,6 +811,26 @@ body.lionwalk #banner { top: calc(max(10px, env(safe-area-inset-top)) + 200px); 
 .feast-food button { border: 2px solid #e8c99a; border-radius: 12px; background: #fff; padding: 2px 2px 6px; font-family: inherit; color: var(--ink); cursor: pointer; min-width: 0; }
 .feast-food img { width: 100%; max-width: 72px; display: block; margin: 0 auto; }
 .feast-food b { font-size: 12px; white-space: nowrap; }
+#tableChat { --kb: 0px; --vh: 100vh; left: 50%; bottom: calc(max(var(--kb), env(safe-area-inset-bottom)) + 10px); transform: translateX(-50%); width: min(440px, calc(100vw - 20px)); z-index: 7; background: rgba(48, 8, 15, .9); border: 1.5px solid var(--gold-border); border-radius: 20px; padding: 8px 10px 10px; color: #fff7e6; }
+@media (min-width: 900px) { #tableChat { left: 14px; transform: none; width: 380px; } }
+.tc-head { display: flex; justify-content: space-between; align-items: center; color: var(--gold); font-size: 14px; padding: 0 2px 4px 4px; }
+#tcClose { width: 36px; height: 30px; border: 0; background: none; color: #fff7e6; font-size: 22px; line-height: 1; cursor: pointer; }
+#tcLog { height: min(210px, calc(var(--vh) * .36)); overflow-y: auto; display: flex; flex-direction: column; gap: 6px; touch-action: pan-y; }
+#tcLog > :first-child { margin-top: auto; }
+.tc-empty { text-align: center; opacity: .7; font-size: 13px; margin-bottom: auto; }
+.tc-m { text-align: left; max-width: 82%; align-self: flex-start; font-size: 14px; line-height: 1.4; }
+.tc-m small { display: block; font-size: 11px; color: var(--gold); margin: 0 0 1px 8px; }
+.tc-m span { display: inline-block; padding: 5px 11px; border-radius: 4px 14px 14px 14px; background: #fff7e6; color: var(--ink); word-break: break-word; }
+.tc-m.fr span { background: #d8f5e6; }
+.tc-m.me { align-self: flex-end; }
+.tc-m.me span { background: var(--red); color: #fff; border-radius: 14px 4px 14px 14px; }
+#tcChips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; scrollbar-width: none; touch-action: pan-x; }
+#tcChips button { flex: none; border: 1px solid var(--gold-border); background: rgba(255, 255, 255, .08); color: #fff7e6; border-radius: 999px; padding: 6px 11px; font-size: 12px; font-family: inherit; cursor: pointer; }
+.tc-row { display: flex; gap: 7px; }
+#tcInput { flex: 1; min-width: 0; height: 42px; border: 0; outline: none; border-radius: 999px; padding: 0 15px; font-size: 16px; font-family: inherit; background: #fff; color: var(--ink); user-select: text; -webkit-user-select: text; }
+#tcInput:focus { box-shadow: 0 0 0 2.5px var(--gold); }
+#tcSend { flex: none; border: 0; border-radius: 999px; padding: 0 18px; font: 800 14px/1 inherit; font-family: inherit; background: linear-gradient(#ffe285, #eba400); color: #6d000e; cursor: pointer; }
+body.tabletalk #joy, body.tabletalk #chatDock, body.tabletalk #acts { display: none !important; }
 body.louing #joy, body.louing #chatDock, body.louing #acts, body.louing #banner { display: none !important; }
 
 /* ---------- 手机：把画面还给街景 ---------- */

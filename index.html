@@ -254,6 +254,11 @@ textarea.field{min-height:70px;resize:none}
 <div class="hud" id="banner" hidden><span id="bannerText"></span><button class="go" id="bannerGo" hidden>前往</button></div>
 <div class="hud" id="nianBar" hidden><div>🐲 <b>今晚一起去村口打年兽！</b> <span id="nianHp" style="float:right"></span></div><div class="hp"><i id="nianHpBar"></i></div><div id="nianLog"></div></div>
 <div class="hud" id="onbBar" hidden><p id="onbText"></p><div class="row" id="onbBtns"></div></div>
+<div class="hud" id="tableChat" hidden>
+  <div class="tc-head"><b>💬 同桌聊天</b><button id="tcClose" title="收起">×</button></div>
+  <div id="tcLog"></div><div id="tcChips"></div>
+  <div class="tc-row"><input id="tcInput" maxlength="60" placeholder="想说什么，打在这里…" autocomplete="off" enterkeyhint="send"><button id="tcSend">发送</button></div>
+</div>
 <div class="hud" id="feastBar" hidden><div id="feastText"></div><div class="feast-meter"><i id="feastFill"></i></div><button id="feastTap" hidden>捞！</button></div>
 <div class="hud" id="lionBar" hidden><span id="lionTime"></span><button class="go" id="lionStop">收狮</button></div>
 <div class="hud" id="furnBar" hidden>
@@ -1237,12 +1242,12 @@ const applyPhone = () => { document.body.classList.toggle('phone', phoneMq.match
 const player = new Chara(me.avatar, me.name, 'me', inv.suit);
 // 庙前大圆桌（内容和玩法在 js/feast.js）
 const feast = new Feast({
-  street, zones, player, burst, thumb, esc, toast, mark, sky: feastSky, standUp, remotes: () => [...remoteMap.values()], meId: () => me.id, inRoom: () => !!room, refresh: () => renderActs(),
+  street, zones, player, burst, thumb, esc, toast, mark, sky: feastSky, standUp, remotes: () => [...remoteMap.values()], meId: () => me.id, meName: () => me.name, line: (who, text) => addChatLine(who, text), inRoom: () => !!room, refresh: () => renderActs(),
   net: ev => { if (net) net.sendEvent({ ...ev, fromId: me.id, from: me.name }); },
   reward: (key, n, max, after = 0) => { daily[key] = (daily[key] || 0) + 1; const v = daily[key] <= max ? n : after; if (v) addFu(v); saveAll(); },
   sfx: { ding, gong, drum: () => drum(16), pop: () => tone(880, .1, .12), clink: () => { tone(2100, .12, .5); tone(2700, .08, .6); }, tap: h => tone(420 + h * 70, .12, .12) },
   cam: { enter(v, near) { this.old = { pitch, dist }; yaw += angDiff(yaw, v); pitch = .46; dist = (camera.aspect < 1 ? 7.2 : 5.8) * near; camYawTarget = null; camFocus = null; }, leave() { if (this.old) ({ pitch, dist } = this.old); this.old = null; } },
-  ui: { bar: $('#feastBar'), text: $('#feastText'), fill: $('#feastFill'), tap: $('#feastTap'), modal: $('#feastModal'), title: $('#feastTitle'), body: $('#feastBody'), buzz }
+  ui: { bar: $('#feastBar'), text: $('#feastText'), fill: $('#feastFill'), tap: $('#feastTap'), modal: $('#feastModal'), title: $('#feastTitle'), body: $('#feastBody'), chat: $('#tableChat'), log: $('#tcLog'), chips: $('#tcChips'), input: $('#tcInput'), buzz }
 });
 const walkers = WALKER_NAMES.map(n => { const c = new Chara(randomAvatar(), n, 'walker'); c.root.position.set((Math.random() - .5) * 5, 0, -8 + Math.random() * (maxZ - 4)); c.goal = null; c.wait = Math.random() * 2; c.saidAt = -99; return c; });
 let yaw = 0, pitch = .2, dist = 7.5;
@@ -3311,14 +3316,15 @@ function sendChat(rawText) {
   if (!text) return;
   if (rawText === undefined) $('#chatInput').value = '';
   $('#quickBar').hidden = true; document.body.classList.remove('chat-open');
+  if (feast.seat && !room) return feast.say(text); // 坐在圆桌上：跟同桌聊
   player.say(text, 3400);
   addChatLine(me.name, text);
   tone(740, .06, .12);
   if (net) net.sendEvent({ type: 'chat', fromId: me.id, from: me.name, text, where: myWhere() });
 }
 $('#chatSend').onclick = () => sendChat();
-$('#chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sendChat(); $('#chatInput').blur(); } });
-$('#chatOpen').onclick = () => { closePops(); document.body.classList.add('chat-open'); $('#quickBar').hidden = false; };
+$('#chatInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendChat(); $('#chatInput').blur(); } });
+$('#chatOpen').onclick = () => { closePops(); if (feast.seat) { if (!feast.shows.has(feast.seat.t)) feast.openTalk(); return; } document.body.classList.add('chat-open'); $('#quickBar').hidden = false; };
 $('#quickToggle').onclick = () => { $('#quickBar').hidden = !$('#quickBar').hidden; };
 $('#quickBar').querySelectorAll('button').forEach(b => b.onclick = () => {
   if (b.dataset.q) sendChat(b.dataset.q);
@@ -3611,7 +3617,7 @@ function frame(now) {
   // 镜头
   if (camYawTarget != null) { yaw += angDiff(yaw, camYawTarget) * Math.min(1, dt * 3); if (Math.abs(angDiff(yaw, camYawTarget)) < .01) camYawTarget = null; }
   camTarget.set(player.pos.x, room ? 1.2 : 1.55, player.pos.z);
-  if (feast.seat && !room) { const [tx, tz] = street.tableAt[feast.seat.t]; camTarget.set(tx * .7 + player.pos.x * .3, 1.25 + feast.look * 2.9, tz * .7 + player.pos.z * .3); }
+  if (feast.seat && !room) { const [tx, tz] = street.tableAt[feast.seat.t]; camTarget.set(tx * .7 + player.pos.x * .3, 1.25 + feast.look * 2.9 - feast.shift * (innerWidth < 900 ? camera.aspect < 1 ? 1.5 : .9 : 0), tz * .7 + player.pos.z * .3); }
   if (camFocus) camTarget.lerp(tmp.set(camFocus.x, 1.2, camFocus.z), .5);
   let desired; const ry = player.root.rotation.y;
   if (fe) { const t = Math.tan(camera.fov * Math.PI / 360), d = Math.max(7.2 / t, 7.6 / (t * camera.aspect)); camTarget.set(ROOM_O.x, 0, ROOM_O.z + (camera.aspect < 1 ? 1.5 : 1.7)); desired = new THREE.Vector3(camTarget.x, d * .93, camTarget.z + d * .37); }
