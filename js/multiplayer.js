@@ -35,7 +35,8 @@ export class VillageNet {
     this.mode = 'connecting';          // 'server' | 'relay' | 'local' | 'connecting'
     this.modeLabel = '连接村落中…';
     this.apiBase = null;
-    this.mqttClient = null;
+    this.clients = [];                 // 每个公共服务器一条连接，顺序同 BROKERS
+    this.helloAt = 0; this.helloEid = ''; this.beatAt = 0;
     this.bc = null;
     this.disposed = false;
     this._timers = [];
@@ -83,7 +84,7 @@ export class VillageNet {
       this._startServerLoop();
     } else {
       // 2. Connect to Serverless WebSocket Relay (works directly on GitHub Pages!)
-      this._connectMqttRelay(0);
+      this._connectRelays();
     }
 
     // Prune stale online players every 2s
@@ -99,7 +100,8 @@ export class VillageNet {
     if (this.houses.size) this.onHouses(this.getAllHouses());
   }
 
-  _setStatus(state, label) {
+  _setStatus(state, label, mode = this.mode) {
+    this.mode = mode;
     this.state = state;
     this.modeLabel = label;
     this.onStatus({ state, label, mode: this.mode, roomId: this.roomId, onlineCount: this.getOnlineCount() });
@@ -251,111 +253,96 @@ export class VillageNet {
   }
 
   // -------------------- Transport 3: Serverless MQTT over WSS (GitHub Pages Ready!) --------------------
-  async _connectMqttRelay(brokerIdx) {
+  // 几个公共服务器一起连：只连一个的话，两个人连到不同的服务器，同村号也互相看不见
+  async _connectRelays() {
     if (this.disposed) return;
-    if (brokerIdx >= BROKERS.length) {
-      this.mode = 'local';
-      this._setStatus('local', '🏡 单机/同机多窗联机模式');
-      return;
-    }
-
-    const url = BROKERS[brokerIdx];
+    let connect;
     try {
       const mqttMod = await import('https://cdn.jsdelivr.net/npm/mqtt@5.10.3/+esm');
-      const connectFn = mqttMod.connect || (mqttMod.default && mqttMod.default.connect);
-      if (!connectFn) throw new Error('MQTT connect unavailable');
+      connect = mqttMod.connect || (mqttMod.default && mqttMod.default.connect);
+    } catch (e) {}
+    if (!connect) return this._setStatus('local', '🏡 单机/同机多窗联机模式', 'local');
+    BROKERS.forEach((url, i) => this._openBroker(connect, url, i));
+    // 都连不上就先当单机玩，后台继续重连
+    setTimeout(() => { if (this.mode === 'connecting') this._setStatus('local', '🏡 单机/同机多窗联机模式', 'local'); }, 9000);
+    this._timers.push(setInterval(() => this._sendMqttPos(), 200));
+  }
 
-      const clientId = `bn_${this.me().id}_${Math.random().toString(36).slice(2, 6)}`;
-      const baseTopic = `bainian_v2/${this.roomId}`;
-      let connectedOnce = false;
-
-      const client = connectFn(url, {
-        clientId,
+  _openBroker(connect, url, i) {
+    const baseTopic = `bainian_v2/${this.roomId}`;
+    let client;
+    try {
+      client = connect(url, {
+        clientId: `bn_${this.me().id}_${Math.random().toString(36).slice(2, 6)}`,
         clean: true,
-        connectTimeout: 4500,
-        reconnectPeriod: 4000,
+        connectTimeout: 8000,
+        reconnectPeriod: 10000,
         keepalive: 30,
-        will: {
+        will: { // b = 只是从这个服务器断线，人可能还在别的服务器上
           topic: `${baseTopic}/evt`,
-          payload: JSON.stringify({ eid: ruid(), type: 'leave', fromId: this.me().id, ts: Date.now() }),
+          payload: JSON.stringify({ eid: ruid(), type: 'leave', fromId: this.me().id, b: i, ts: Date.now() }),
           qos: 0,
           retain: false
         }
       });
+    } catch (e) { return; }
+    this.clients[i] = client;
 
-      const failTimer = setTimeout(() => {
-        if (!connectedOnce) {
-          try { client.end(true); } catch (e) {}
-          this._connectMqttRelay(brokerIdx + 1);
-        }
-      }, 5000);
+    client.on('connect', () => {
+      this._setStatus('online', `🌐 实时联机在线 · 村号 #${this.roomId}`, 'relay');
+      client.subscribe([`${baseTopic}/pos/+`, `${baseTopic}/house/+`, `${baseTopic}/evt`], { qos: 0 });
+      // Publish our house with retain:true so future visitors see our house!
+      this._publishMqttHouse(this.me().house);
+      // 几个服务器先后连上时用同一个 eid，邻居只回一次
+      if (Date.now() - this.helloAt > 10000) { this.helloAt = Date.now(); this.helloEid = ruid(); }
+      this._publishMqtt('evt', { eid: this.helloEid, type: 'hello', fromId: this.me().id, ts: Date.now() });
+    });
 
-      client.on('connect', () => {
-        connectedOnce = true;
-        clearTimeout(failTimer);
-        this.mqttClient = client;
-        this.mode = 'relay';
-        this._setStatus('online', `🌐 实时联机在线 · 村号 #${this.roomId}`);
+    client.on('message', (topic, payload) => {
+      try {
+        const str = new TextDecoder().decode(payload);
+        if (!str) return;
+        const data = JSON.parse(str);
+        if (topic.includes('/pos/')) this._routePacket({ kind: 'pos', data }, i);
+        else if (topic.includes('/house/')) this._routePacket({ kind: 'house', data });
+        else if (topic.endsWith('/evt')) this._routePacket({ kind: 'evt', data });
+      } catch (e) {}
+    });
 
-        client.subscribe([
-          `${baseTopic}/pos/+`,
-          `${baseTopic}/house/+`,
-          `${baseTopic}/evt`
-        ], { qos: 0 });
-
-        // Publish our house with retain:true so future visitors see our house!
-        this._publishMqttHouse(this.me().house);
-        // Request peers' cached houses & presence
-        this._publishMqttEvt({ eid: ruid(), type: 'hello', fromId: this.me().id, ts: Date.now() });
-      });
-
-      client.on('message', (topic, payload) => {
-        try {
-          const str = new TextDecoder().decode(payload);
-          if (!str) return;
-          const data = JSON.parse(str);
-          if (topic.includes('/pos/')) {
-            this._routePacket({ kind: 'pos', data });
-          } else if (topic.includes('/house/')) {
-            this._routePacket({ kind: 'house', data });
-          } else if (topic.endsWith('/evt')) {
-            this._routePacket({ kind: 'evt', data });
-          }
-        } catch (e) {}
-      });
-
-      client.on('offline', () => {
-        if (this.mode === 'relay') this._setStatus('connecting', '网络波动，重连村落中…');
-      });
-
-      // Position broadcast loop over MQTT (5 Hz)
-      this._timers.push(setInterval(() => {
-        if (!this.mqttClient || !this.mqttClient.connected) return;
-        const snap = this._myPresenceSnapshot();
-        this.mqttClient.publish(`bainian_v2/${this.roomId}/pos/${snap.id}`, JSON.stringify(snap), { qos: 0, retain: false });
-      }, 200));
-
-    } catch (e) {
-      this._connectMqttRelay(brokerIdx + 1);
-    }
+    client.on('offline', () => {
+      if (this.mode === 'relay' && !this._online().length) this._setStatus('connecting', '网络波动，重连村落中…');
+    });
+    client.on('error', () => {}); // 连不上会自己重试，不用报错
   }
 
-  _publishMqttHouse(house) {
-    if (!house || !this.mqttClient || !this.mqttClient.connected) return;
-    try {
-      this.mqttClient.publish(
-        `bainian_v2/${this.roomId}/house/${house.id}`,
-        JSON.stringify(house),
-        { qos: 0, retain: true }
-      );
-    } catch (e) {}
+  _online() { return this.clients.map((c, i) => i).filter(i => this.clients[i].connected); }
+
+  _publishMqtt(sub, data, retain = false, to = this._online()) {
+    const text = JSON.stringify(data);
+    for (const i of to) try { this.clients[i].publish(`bainian_v2/${this.roomId}/${sub}`, text, { qos: 0, retain }); } catch (e) {}
   }
 
-  _publishMqttEvt(ev) {
-    if (!this.mqttClient || !this.mqttClient.connected) return;
-    try {
-      this.mqttClient.publish(`bainian_v2/${this.roomId}/evt`, JSON.stringify(ev), { qos: 0, retain: false });
-    } catch (e) {}
+  _publishMqttHouse(house) { if (house) this._publishMqtt(`house/${house.id}`, house, true); }
+
+  _publishMqttEvt(ev) { this._publishMqtt('evt', ev); }
+
+  // 每秒在所有服务器报到一次；每秒 5 次的走动位置只发到够让大家都收到的那几个，省流量
+  _sendMqttPos() {
+    const on = this._online(), beat = Date.now() - this.beatAt > 900;
+    const to = beat ? on : this._fastBrokers(on);
+    if (!to.length) return;
+    if (beat) this.beatAt = Date.now();
+    const snap = this._myPresenceSnapshot();
+    this._publishMqtt(`pos/${snap.id}`, snap, false, to);
+  }
+
+  _fastBrokers(on) {
+    const covered = new Set(), now = Date.now();
+    return on.filter(i => {
+      let need = false;
+      for (const [id, p] of this.players) if (now - (p.via?.[i] || 0) < 7500 && !covered.has(id)) { covered.add(id); need = true; }
+      return need;
+    });
   }
 
   // -------------------- Routing & State Merging --------------------
@@ -378,13 +365,18 @@ export class VillageNet {
     };
   }
 
-  _routePacket(pkt) {
+  _routePacket(pkt, broker = -1) { // broker = 从第几个公共服务器来，-1 是同机窗口
     const myId = this.me().id;
     if (pkt.kind === 'pos' && pkt.data) {
       const p = cleanPlayer(pkt.data);
       if (!p || p.id === myId) return;
-      p.lastSeen = Date.now();
-      const isFirst = !this.players.has(p.id);
+      const now = Date.now(), prev = this.players.get(p.id);
+      const via = { ...prev?.via, ...(broker >= 0 ? { [broker]: now } : {}) };
+      p.ts = Number.isFinite(pkt.data.ts) ? pkt.data.ts : 0;
+      // 同一个人的位置会从几个服务器来，慢的那份是旧位置，用了人会往回跳
+      if (prev && p.ts && p.ts <= prev.ts && prev.ts - p.ts < 10000) { prev.via = via; prev.lastSeen = now; return; }
+      p.via = via; p.lastSeen = now;
+      const isFirst = !prev;
       if (isFirst && this.players.size >= MAX_PLAYERS) return;
       this.players.set(p.id, p);
       this.onPlayers(this.getRemotePlayers());
@@ -547,6 +539,11 @@ export class VillageNet {
     }
 
     if (ev.type === 'leave' && ev.fromId && ev.fromId !== myId) {
+      const via = this.players.get(ev.fromId)?.via;
+      if (via && Number.isInteger(ev.b)) { // 只断了一个服务器：别的服务器上还在就不算离开
+        delete via[ev.b];
+        if (Object.values(via).some(t => Date.now() - t < 7500)) return;
+      }
       if (this.players.delete(ev.fromId)) {
         this.onPlayers(this.getRemotePlayers());
         this._refreshStatusCount();

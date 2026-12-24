@@ -672,12 +672,12 @@ const COLL_EVENTS = [['hbrain', '🧧', '红包雨'], ['parade', '🦁', '舞狮
 const PERSONA_FX = { rich: '红包收益 +5%', hb: '红包树多掉一个的机会 +10%', party: '舞狮、鞭炮、烟花福气 +20%', waipo: '外婆给的福气 +20%', zen: '每天的春节故事少一步' };
 const DAY_REWARD = [10, 15, 20, 10, 30, 40, 50];
 // 春节日历：离除夕几天
-const EVE_DATE = new Date(2027, 1, 5);
+const EVE_DATE = new Date(2027, 1, 5); // 农历十二月廿九（这年没有三十）；小年按廿四算，1/31
 const FEST = {
-  10: ['🧹', '大扫除日', '今天上香、参拜福气 ×2', 'pray', 2], 7: ['🍬', '小年', '今天拜年必收红包', 'hbsure', 1],
-  5: ['🧧', '红包树长大', '今天红包树可以摇两次', 'tree2', 1], 2: ['🏮', '全村挂灯笼', '村里多了好多灯笼，烟花更多', 'firework', 1],
+  10: ['🧹', '大扫除日', '今天上香、参拜福气 ×2', 'pray', 2], 7: ['🧧', '红包树长大', '今天红包树可以摇两次', 'tree2', 1],
+  5: ['🍬', '小年', '今天拜年必收红包', 'hbsure', 1], 2: ['🏮', '全村挂灯笼', '村里多了好多灯笼，烟花更多', 'firework', 1],
   0: ['🎆', '除夕', '晚上 23:50 全村一起倒数跨年', 'eve', 1], [-1]: ['🧧', '大年初一', '拜年福气 ×2', 'bai', 2],
-  [-2]: ['🏠', '初二回娘家', '外婆家福气 ×2', 'waipo', 2], [-4]: ['💰', '初五迎财神', '财神爷整天都在村口', 'caishen', 1]
+  [-2]: ['🏠', '初二回娘家', '外婆家福气 ×2', 'waipo', 2], [-5]: ['💰', '初五迎财神', '财神爷整天都在村口', 'caishen', 1]
 };
 const WEEK = [
   ['🦁', '舞狮日', '看舞狮福气 ×2', 'lion', 2], ['🎋', '求签日', '求签福气 ×2', 'qian', 2], ['🍊', '送橘日', '送橘子福气 ×3', 'orange', 3],
@@ -746,7 +746,10 @@ let stats = Object.assign({ bai: 0, hb: 0, msgs: 0, waipo: 0, fuEarned: 0, lion:
 let achDone = store.get('ach', []);
 let onb = store.get('onb', firstTime ? 0 : 99);
 let daily = store.get('daily', null);
-if (!daily || daily.date !== todayStr()) daily = { date: todayStr(), bai: [], qian: 0, lion: 0, chest: false, visitors: [], tree: 0, c: {}, storyDone: false };
+const newDaily = () => ({ date: todayStr(), bai: [], qian: 0, lion: 0, chest: false, visitors: [], tree: 0, c: {}, storyDone: false });
+// 除夕的故事要过了零点才做得完：跨完年、还差最后一步就刷新了网页，先留着让人做完
+const isEveDaily = () => daily.date === EVE_DATE.toDateString() && daysToEve() === -1;
+if (!daily || daily.date !== todayStr() && !(isEveDaily() && daily.c?.newyear && !daily.storyDone)) daily = newDaily();
 daily.c = daily.c || {};
 for (const v of daily.visitors || []) if (v.fid) v.fid = cleanId(v.fid);
 let checkin = store.get('checkin', { last: '', streak: 0 });
@@ -2478,7 +2481,7 @@ $('#friendsInvite').onclick = () => { $('#friendsModal').hidden = true; openInvi
 
 // ---- 每日春节故事 ----
 function todayStory() {
-  if (daysToEve() === 0) return EVE_STORY;
+  if (daysToEve() === 0 || isEveDaily()) return EVE_STORY;
   const d = new Date(), idx = Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
   return STORIES[((idx % STORIES.length) + STORIES.length) % STORIES.length];
 }
@@ -2836,6 +2839,7 @@ function updateEve() {
   const toPlaza = () => { if (room) exitRoom(() => goTo(zoneBy('temple'))); };
   // 23:40 村里的人开始集合
   if (s <= 1200) once('gather', () => {
+    if (daysToEve() === 0 && daily.date !== todayStr()) { daily = newDaily(); saveAll(); } // 网页从前一天开到现在，不重来会以为故事做过了
     banner('🏮 村里的人开始在村口集合了！', 'temple', 8000); toPlaza();
     zones.forEach((q, i) => { if (q.host) q.host.gather = new THREE.Vector3(Math.cos(i * 1.3) * 5.5, 0, -13 + Math.sin(i * 1.3) * 3); });
   });
