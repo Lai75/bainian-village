@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="color-scheme" content="only light">
 <title>拜年村 · 今年，线上也要拜年</title>
 <style>
 :root{--red:#c8102e;--deep:#6d000e;--gold:#ffd36b;--gold2:#f5b700;--paper:#fff7e6;--ink:#3a0a10;--panel:rgba(58,10,16,.84)}
@@ -207,6 +208,11 @@ textarea.field{min-height:70px;resize:none}
 </div>
 <div class="hud pop" id="emotes" hidden></div>
 <div class="hud pop" id="moreMenu" hidden>
+  <button class="ph" data-go="bVillage">🏘️<small>村民</small></button>
+  <button class="ph" data-go="bStyle">🎨<small>装扮家</small></button>
+  <button class="ph" data-go="bStory" id="mStory">📖<small>今日故事</small></button>
+  <button class="ph" data-go="bHb">🧧<small>红包</small></button>
+  <button class="ph" data-go="bReport">📸<small>春节报告</small></button>
   <button data-m="shop">🛍<small>商店</small></button>
   <button data-m="coll">📚<small>图鉴</small></button>
   <button data-m="friends">👥<small>春节搭子</small></button>
@@ -233,6 +239,7 @@ textarea.field{min-height:70px;resize:none}
     <button data-act="worldhb">🧧 全村撒红包</button>
     <button data-act="emote">😊 动作表情</button>
   </div>
+  <button id="chatOpen" title="聊天">💬</button>
   <div id="chatInputRow">
     <button id="quickToggle" title="快捷吉祥话与全村撒红包">✨</button>
     <input id="chatInput" maxlength="50" placeholder="和村里人说句吉祥话…">
@@ -1224,6 +1231,9 @@ function tween(d, fn, done) { tweens.push({ t: 0, d, fn, done }); }
 function updateTweens(dt) { for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += dt; const k = Math.min(1, w.t / w.d); w.fn(k); if (k >= 1) { tweens.splice(i, 1); w.done && w.done(); } } }
 
 // ===================== 角色 =====================
+// 手机：画面留给街景，按钮收进「菜单」，聊天收成一个小圆钮（样式在 village-ui.css 的 body.phone）
+const phoneMq = matchMedia('(max-width: 600px), (max-height: 500px) and (pointer: coarse)');
+const applyPhone = () => { document.body.classList.toggle('phone', phoneMq.matches); $('#bMore').innerHTML = phoneMq.matches ? '☰<small>菜单</small>' : '⋯<small>更多</small>'; }; applyPhone(); phoneMq.addEventListener('change', applyPhone);
 const player = new Chara(me.avatar, me.name, 'me', inv.suit);
 // 庙前大圆桌（内容和玩法在 js/feast.js）
 const feast = new Feast({
@@ -1234,7 +1244,7 @@ const feast = new Feast({
   cam: { enter(v, near) { this.old = { pitch, dist }; yaw += angDiff(yaw, v); pitch = .46; dist = (camera.aspect < 1 ? 7.2 : 5.8) * near; camYawTarget = null; camFocus = null; }, leave() { if (this.old) ({ pitch, dist } = this.old); this.old = null; } },
   ui: { bar: $('#feastBar'), text: $('#feastText'), fill: $('#feastFill'), tap: $('#feastTap'), modal: $('#feastModal'), title: $('#feastTitle'), body: $('#feastBody'), buzz }
 });
-const walkers = WALKER_NAMES.map(n => { const c = new Chara(randomAvatar(), n); c.root.position.set((Math.random() - .5) * 5, 0, -8 + Math.random() * (maxZ - 4)); c.goal = null; c.wait = Math.random() * 2; c.saidAt = -99; return c; });
+const walkers = WALKER_NAMES.map(n => { const c = new Chara(randomAvatar(), n, 'walker'); c.root.position.set((Math.random() - .5) * 5, 0, -8 + Math.random() * (maxZ - 4)); c.goal = null; c.wait = Math.random() * 2; c.saidAt = -99; return c; });
 let yaw = 0, pitch = .2, dist = 7.5;
 (function spawn() {
   const z = spawnAt && zoneBy(spawnAt);
@@ -1254,7 +1264,7 @@ joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercanc
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; keys[e.code] = true; if ((e.code === 'Space' || e.code === 'KeyE') && curZone) { e.preventDefault(); if (feast.seat && feast.shows.has(feast.seat.t)) { if (!e.repeat) feast.tap(); return; } const a = actsFor(curZone)[0]; a && runAct(a[2], a[3]); } });
 addEventListener('keyup', e => { keys[e.code] = false; });
 let drag = null;
-const closePops = () => { $('#emotes').hidden = true; $('#moreMenu').hidden = true; };
+const closePops = () => { $('#emotes').hidden = true; $('#moreMenu').hidden = true; if (document.body.classList.contains('chat-open')) { document.body.classList.remove('chat-open'); $('#quickBar').hidden = true; $('#chatInput').blur(); } };
 canvas.addEventListener('pointerdown', e => { if (fe) { canvas.setPointerCapture(e.pointerId); return feDown(e); } drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }; canvas.setPointerCapture(e.pointerId); audio(); closePops(); });
 canvas.addEventListener('pointermove', e => { if (fe) return feMove(e); if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.moved && Math.hypot(dx, dy) > 8) drag.moved = true; if (drag.moved) { camYawTarget = null; yaw -= dx * .006; pitch = clamp(pitch + dy * .004, .12, 1.0); drag.x = e.clientX; drag.y = e.clientY; } });
 canvas.addEventListener('pointerup', e => { if (fe) return feUp(); if (drag && e.pointerId === drag.id && !drag.moved) { if (feast.seat && feast.shows.has(feast.seat.t)) feast.tap(); else tapWalk(e); } drag = null; });
@@ -3300,7 +3310,7 @@ function sendChat(rawText) {
   const text = (rawText !== undefined ? rawText : $('#chatInput').value).trim().slice(0, 50);
   if (!text) return;
   if (rawText === undefined) $('#chatInput').value = '';
-  $('#quickBar').hidden = true;
+  $('#quickBar').hidden = true; document.body.classList.remove('chat-open');
   player.say(text, 3400);
   addChatLine(me.name, text);
   tone(740, .06, .12);
@@ -3308,6 +3318,7 @@ function sendChat(rawText) {
 }
 $('#chatSend').onclick = () => sendChat();
 $('#chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sendChat(); $('#chatInput').blur(); } });
+$('#chatOpen').onclick = () => { closePops(); document.body.classList.add('chat-open'); $('#quickBar').hidden = false; };
 $('#quickToggle').onclick = () => { $('#quickBar').hidden = !$('#quickBar').hidden; };
 $('#quickBar').querySelectorAll('button').forEach(b => b.onclick = () => {
   if (b.dataset.q) sendChat(b.dataset.q);
@@ -3336,7 +3347,7 @@ function initMultiplayer() {
     }),
     onStatus: st => {
       $('#onlineDot').className = 'online-dot' + (st.state === 'connecting' ? ' connecting' : '');
-      $('#onlineText').textContent = `在线 ${st.onlineCount} 人 · #${st.roomId}`;
+      $('#onlineText').textContent = ''; $('#onlineText').innerHTML = `<span class="long">在线 </span>${+st.onlineCount || 0} 人<span class="long"> · #${esc(st.roomId)}</span>`;
       $('#vBadge').textContent = st.onlineCount;
       if (!$('#villageModal').hidden) renderVillageModal();
     },
@@ -3464,7 +3475,7 @@ function initMultiplayer() {
 }
 
 // ===================== 右侧按钮 =====================
-$('#bStory').onclick = () => { closePops(); renderDaily(); $('#dailyModal').hidden = false; setDot('bStory', false); };
+$('#bStory').onclick = () => { closePops(); renderDaily(); setDot('mStory', false); $('#dailyModal').hidden = false; setDot('bStory', false); };
 $('#bHome').onclick = () => { closePops(); openHome(); };
 $('#bVillage').onclick = () => openVillageModal('online');
 $('#bStyle').onclick = openHouseStyle;
@@ -3472,12 +3483,12 @@ $('#onlineChip').onclick = () => openVillageModal('online');
 $('#miniWrap').onclick = () => openVillageModal('houses');
 $('#bHb').onclick = () => { closePops(); openSend(); };
 $('#bReport').onclick = takePhoto;
-$('#bMore').onclick = () => { $('#emotes').hidden = true; $('#moreMenu').hidden = !$('#moreMenu').hidden; setDot('bMore', false); };
+$('#bMore').onclick = () => { $('#emotes').hidden = true; $('#moreMenu').hidden = !$('#moreMenu').hidden; setDot('bMore', false); setDot('mStory', !!$('#bStory .dot')); };
 // 摇杆默认打开；点地面、点人、点房子也一样会走过去。不想要可以在「更多」里收起来
 let joyOn = store.get('joyOn', true);
 const applyJoy = () => { $('#joy').hidden = !joyOn; document.body.classList.toggle('joy-active', joyOn); };
 $('#moreMenu').querySelectorAll('button').forEach(b => b.onclick = () => {
-  closePops(); const m = b.dataset.m;
+  closePops(); const m = b.dataset.m; if (b.dataset.go) return $('#' + b.dataset.go).click();
   if (m === 'shop') openShop(); if (m === 'coll') openColl(); if (m === 'friends') openFriends(); if (m === 'archive') openArchive();
   if (m === 'look') openEditor(); if (m === 'ach') openAch(); if (m === 'quiz') openQuiz(); if (m === 'share') openInvite(); if (m === 'wall') openWall();
   if (m === 'emote') { renderEmotes(); $('#emotes').hidden = false; }
@@ -3523,9 +3534,9 @@ function drawMini() {
 
 // ===================== 主循环 =====================
 const tmp = new THREE.Vector3(), camTarget = new THREE.Vector3();
-function placeLabel(el, pos, h) {
+function placeLabel(el, pos, h, lim = 28) {
   if (el.hidden) return;
-  tmp.set(pos.x, pos.y + h, pos.z); const far = tmp.distanceTo(camera.position) > 28; tmp.project(camera);
+  tmp.set(pos.x, pos.y + h, pos.z); const far = tmp.distanceTo(camera.position) > lim; tmp.project(camera);
   if (far || tmp.z > 1 || Math.abs(tmp.x) > 1.2 || Math.abs(tmp.y) > 1.2) { el.style.visibility = 'hidden'; return; }
   el.style.visibility = ''; el.style.transform = `translate(${(tmp.x * .5 + .5) * innerWidth}px,${(-tmp.y * .5 + .5) * innerHeight}px) translate(-50%,-100%)`;
 }
@@ -3621,7 +3632,7 @@ function frame(now) {
   for (const c of charas) {
     if (c.hiddenByState) { c.root.visible = false; c.tag.style.visibility = 'hidden'; c.bub.style.visibility = 'hidden'; continue; }
     if (fe) { c.tag.style.visibility = c.bub.style.visibility = 'hidden'; continue; }
-    placeLabel(c.tag, c.pos, 2.15); placeLabel(c.bub, c.pos, 2.5);
+    placeLabel(c.tag, c.pos, 2.15, phoneMq.matches && c.tag.classList.contains('npc') ? 13 : 28); placeLabel(c.bub, c.pos, 2.5);
   }
   // 拍照时：挡在镜头和你中间的人先藏起来
   for (const c of charas) {

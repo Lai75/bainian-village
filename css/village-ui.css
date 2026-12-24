@@ -812,3 +812,35 @@ body.lionwalk #banner { top: calc(max(10px, env(safe-area-inset-top)) + 200px); 
 .feast-food img { width: 100%; max-width: 72px; display: block; margin: 0 auto; }
 .feast-food b { font-size: 12px; white-space: nowrap; }
 body.louing #joy, body.louing #chatDock, body.louing #acts, body.louing #banner { display: none !important; }
+
+/* ---------- 手机：把画面还给街景 ---------- */
+:root { color-scheme: only light; } /* 不让手机浏览器的夜间模式把颜色弄暗 */
+.ph, #chatOpen { display: none !important; }
+body.phone .ph { display: flex !important; }
+body.phone .long, body.phone #themeChip, body.phone #miniCompass, body.phone #guideHead, body.phone .tag.me, body.phone .tag.walker, body.phone .tag .tt { display: none !important; }
+body.phone #miniWrap { width: 62px; height: 62px; border-radius: 14px; }
+body.phone #mini { border-radius: 12px !important; }
+body.phone #topL { gap: 7px !important; align-items: flex-start !important; right: 70px; }
+body.phone .top-pills { flex-wrap: nowrap; }
+body.phone .fuchip, body.phone .online-chip { padding: 3px 9px !important; font-size: 12px !important; white-space: nowrap; }
+body.phone .guide { max-width: min(230px, calc(100vw - 160px)) !important; padding: 2px 3px 2px 11px !important; border-radius: 999px !important; gap: 8px !important; width: fit-content; }
+body.phone #guideText { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.phone .guide .go { padding: 4px 10px; font-size: 12px; border-radius: 999px; box-shadow: none; }
+body.phone #rightBar { background: none; border: 0; box-shadow: none; padding: 0; gap: 8px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+body.phone #bVillage, body.phone #bStyle, body.phone #bStory, body.phone #bHb, body.phone #bReport { display: none; }
+body.phone .rb { opacity: .92; }
+body.phone #rightBar:has(#bStory .dot) #bMore::after { content: ""; position: absolute; top: 1px; right: 1px; width: 10px; height: 10px; border-radius: 50%; background: #ff3b3b; border: 2px solid #fff; }
+body.phone .rb, body.phone .pop button { position: relative; }
+body.phone .pop .dot { position: absolute; top: 3px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: #ff3b3b; }
+body.phone .pop { right: 64px; max-height: calc(100vh - 24px); overflow-y: auto; }
+body.phone #joy { left: 16px; width: 104px; height: 104px; opacity: .6; }
+body.phone #joy:active { opacity: 1; }
+body.phone #knob { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+body.phone #chatDock { left: 16px; width: min(270px, calc(100vw - 32px)); }
+body.phone.joy-active #chatDock { bottom: calc(138px + env(safe-area-inset-bottom)); }
+body.phone:not(.chat-open) #chatOpen { display: flex !important; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; font-size: 18px; background: var(--deep-glass); border: 1.5px solid var(--gold-border); pointer-events: auto; opacity: .9; }
+body.phone:not(.chat-open) #chatInputRow, body.phone:not(.chat-open) #quickBar { display: none; }
+body.phone #chatFeed { max-height: 56px; }
+body.phone .bub:not(.big) { font-size: 12px; padding: 4px 9px; max-width: 160px; }
+body.phone .tag { font-size: 11px; padding: 1px 7px; }
+body.phone #actTitle { font-size: 12px; padding: 3px 10px; }
