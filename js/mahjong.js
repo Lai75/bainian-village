@@ -81,9 +81,9 @@ export function bestDiscard(hand, melds, seen) {
 }
 
 export class MahjongGame {
-  // seats: 4 个名字，0 号是你。ui: { update(game), ask(game, options) → Promise, say(seat, text) }。delay = 电脑想牌的毫秒数
-  constructor({ names, ui, delay = 600, rng = Math.random, slip = 0 }) {
-    Object.assign(this, { names, ui, delay, rng, slip });
+  // ui: { update(game), ask(game, options, seat) → Promise, say(seat, text) }。human(seat) = 这个位子现在是不是真人。delay = 电脑想牌的毫秒数
+  constructor({ ui, human = s => s === 0, delay = 600, rng = Math.random, slip = 0 }) {
+    Object.assign(this, { ui, human, delay, rng, slip });
     this.dead = false;
     const wall = []; for (let t = 0; t < N; t++) for (let i = 0; i < 4; i++) wall.push(t);
     for (let i = wall.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [wall[i], wall[j]] = [wall[j], wall[i]]; }
@@ -139,7 +139,7 @@ export class MahjongGame {
       } else this.drawn = null;
       this.ui.update(this);
       let act;
-      if (s === 0) act = await this.ui.ask(this, { kind: 'self', ...(draw ? this.selfOptions(0) : { hu: false, gang: [] }) });
+      if (this.human(s)) act = await this.ui.ask(this, { kind: 'self', ...(draw ? this.selfOptions(s) : { hu: false, gang: [] }) }, s);
       else { await this.wait(); act = draw ? this.aiSelf(s) : { type: 'discard', tile: bestDiscard(this.hands[s], this.melds[s].length, this.seen()).t };
         if (act.type === 'discard' && this.rng() < this.slip) act.tile = this.hands[s][Math.floor(Math.random() * this.hands[s].length)]; } // 长辈会让一让你，偶尔乱打一张
       if (this.dead) break;
@@ -154,17 +154,17 @@ export class MahjongGame {
 
       // 其他人要不要：胡 > 碰/杠 > 吃
       const want = {};
-      for (let k = 1; k < 4; k++) {
+      await Promise.all([1, 2, 3].map(async k => { // 几个真人同时问，不用一个等一个
         const q = (s + k) % 4, o = this.claimOptions(q, t, s);
-        if (!o.hu && !o.peng && !o.chi.length) continue;
-        want[q] = q === 0 ? await this.ui.ask(this, { kind: 'claim', tile: t, from: s, ...o }) : this.aiClaim(q, t, o);
-        if (this.dead) return this.over;
-      }
+        if (!o.hu && !o.peng && !o.chi.length) return;
+        want[q] = this.human(q) ? await this.ui.ask(this, { kind: 'claim', tile: t, from: s, ...o }, q) : this.aiClaim(q, t, o);
+      }));
+      if (this.dead) return this.over;
       const find = ty => [1, 2, 3].map(k => (s + k) % 4).find(q => want[q] && ty.includes(want[q].type));
       let q = find(['hu']);
       if (q !== undefined) { this.river[s].pop(); this.hands[q].push(t); this.win(q, { zimo: false, from: s }); break; }
       q = find(['peng', 'gang']); if (q === undefined) q = find(['chi']);
-      if (q === undefined) { this.turn = (s + 1) % 4; draw = true; if (s !== 0) await this.wait(.35); continue; }
+      if (q === undefined) { this.turn = (s + 1) % 4; draw = true; if (!this.human(s)) await this.wait(.35); continue; }
       const w = want[q]; this.river[s].pop();
       if (w.type === 'chi') { this.take(q, w.need); this.melds[q].push({ type: 'chi', tiles: [...w.need, t].sort((a, b) => a - b), got: t }); this.ui.say(q, '吃！'); draw = false; }
       if (w.type === 'peng') { this.take(q, [t, t]); this.melds[q].push({ type: 'peng', tiles: [t, t, t] }); this.ui.say(q, '碰！'); draw = false; }
@@ -196,60 +196,66 @@ export function tileSVG(t) {
   return faceCache[t] = `<svg viewBox="0 0 60 80" aria-label="${tileName(t)}">${g}</svg>`;
 }
 
-// 把一局画在 root 里。onDone(over, close) 在一局结束时调用
+// 把「我看到的牌局」画在 root 里。v 见 mahjong-room.js 的 viewOf：0 号永远是自己，1 右 2 对 3 左
 export class MahjongTable {
-  constructor(root, { names, esc, say, sound, onDone }) { Object.assign(this, { root, names, esc, sayOut: say, sound, onDone }); this.start(); }
-  start() {
-    this.pick = null; this.pend = null; this.hint = null;
-    this.root.innerHTML = `<div class="mj"><div class="mj-op" data-s="2"></div><div class="mj-op side" data-s="3"></div><div class="mj-pool"></div><div class="mj-op side" data-s="1"></div><div class="mj-me"><div class="mj-info"></div><div class="mj-melds"></div><div class="mj-hand"></div><div class="mj-acts"></div></div></div>`;
-    this.game = new MahjongGame({ names: this.names, ui: this, slip: .22 });
-    this.game.play().then(o => { if (o && !this.game.dead) { this.showEnd(o); this.onDone(o); } });
+  constructor(root, { esc, sound, onAnswer, onAgain, onSay }) {
+    Object.assign(this, { root, esc, sound, onAnswer }); this.pick = this.hint = this.opt = null; this.askId = this.done = 0;
+    root.innerHTML = `<div class="mj"><div class="mj-op" data-s="2"></div><div class="mj-op side" data-s="3"></div><div class="mj-pool"></div><div class="mj-op side" data-s="1"></div><div class="mj-me"><div class="mj-info"></div><div class="mj-melds"></div><div class="mj-hand"></div><div class="mj-acts"></div></div></div>
+      <div class="mj-chat" hidden><div class="mj-log"></div><div class="tc-row"><input maxlength="40" placeholder="和牌友说句话…" autocomplete="off" enterkeyhint="send"><button class="btn sm gold">发送</button></div></div>`;
+    const inp = root.querySelector('.mj-chat input'), go = () => { const v = inp.value.trim(); inp.value = ''; if (v) onSay(v); };
+    root.querySelector('.mj-chat button').onclick = go; inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); go(); } });
+    this.onAgain = onAgain;
   }
-  close() { this.game.dead = true; if (this.pend) { this.pend({ type: 'pass' }); this.pend = null; } }
-  say(seat, text, quiet) { this.sayOut(seat, text, quiet); if (!quiet) this.flash(seat, text); else this.sound('tile'); }
+  q(s) { return this.root.querySelector(s); }
   flash(seat, text) { const el = document.createElement('div'); el.className = 'mj-flash s' + seat; el.textContent = text; this.root.firstChild.appendChild(el); setTimeout(() => el.remove(), 900); this.sound('claim'); }
+  chat(seat, name, text) {
+    const el = document.createElement('div'); el.className = 'mj-say s' + seat; el.textContent = text; this.root.firstChild.appendChild(el); setTimeout(() => el.remove(), 3500);
+    const log = this.q('.mj-log'), d = document.createElement('div'); d.innerHTML = `<b>${this.esc(name)}：</b>${this.esc(text)}`; log.appendChild(d); while (log.children.length > 3) log.firstChild.remove(); this.sound('tile');
+  }
   tile(t, cls = '', attr = '') { return `<span class="mjt ${cls}" ${attr}>${t < 0 ? '' : tileSVG(t)}</span>`; }
   meldHTML(ms) { return ms.map(m => `<span class="mj-meld">${m.tiles.map((t, i) => this.tile(m.dark && (i === 0 || i === 3) ? -1 : t, m.dark && (i === 0 || i === 3) ? 'xs back' : 'xs')).join('')}</span>`).join(''); }
-  update(g) {
-    this.g = g; const q = s => this.root.querySelector(s); if (!q('.mj-pool')) return;
-    const open = !!g.over;
-    for (const s of [1, 2, 3]) q(`.mj-op[data-s="${s}"]`).innerHTML = `<b class="${g.turn === s && !open ? 'on' : ''}">${this.esc(g.names[s])}</b><div class="mj-backs">${open ? g.hands[s].slice().sort((a, b) => a - b).map(t => this.tile(t, 'xs')).join('') : g.hands[s].map(() => this.tile(-1, 'xs back')).join('')}</div><div>${this.meldHTML(g.melds[s])}</div>`;
-    q('.mj-pool').innerHTML = [2, 3, 1, 0].map(s => `<div class="mj-river"><i>${s ? this.esc(g.names[s].slice(0, 2)) : '我'}</i>${g.river[s].map((t, i) => this.tile(t, 'xs' + (g.last && g.last.seat === s && i === g.river[s].length - 1 ? ' last' : ''))).join('')}</div>`).join('') + `<div class="mj-left">还剩 ${g.wall.length} 张</div>`;
-    q('.mj-melds').innerHTML = this.meldHTML(g.melds[0]);
-    this.drawHand();
+  render(v) {
+    this.v = v; const q = s => this.q(s), open = !!v.over, who = s => (v.human[s] ? '🟢 ' : '') + this.esc(v.names[s]);
+    for (const s of [1, 2, 3]) q(`.mj-op[data-s="${s}"]`).innerHTML = `<b class="${v.turn === s && !open ? 'on' : ''}">${who(s)}</b><div class="mj-backs">${open && v.show ? v.show[s].map(t => this.tile(t, 'xs')).join('') : this.tile(-1, 'xs back').repeat(v.cnt[s])}</div><div>${this.meldHTML(v.melds[s])}</div>`;
+    q('.mj-pool').innerHTML = [2, 3, 1, 0].map(s => `<div class="mj-river"><i>${s ? this.esc([...v.names[s]].slice(0, 2).join('')) : '我'}</i>${v.river[s].map((t, i) => this.tile(t, 'xs' + (v.last && v.last.seat === s && i === v.river[s].length - 1 ? ' last' : ''))).join('')}</div>`).join('') + `<div class="mj-left">还剩 ${v.left} 张</div>`;
+    q('.mj-melds').innerHTML = this.meldHTML(v.melds[0]); q('.mj-chat').hidden = !v.human.slice(1).some(x => x);
+    const a = v.ask && v.ask.id !== this.done ? v.ask : null;
+    if (!a) { if (this.opt || !open) q('.mj-acts').innerHTML = ''; this.opt = null; this.askId = 0; this.end = 0; }
+    else if (a.id !== this.askId) { this.askId = a.id; this.opt = a; this.pick = this.hint = null; this.end = a.left ? Date.now() + a.left * 1000 : 0; this.showActs(a); if (v.human.slice(1).some(x => x)) this.sound('turn'); }
+    this.drawHand(); if (open && !q('.mj-end')) this.showEnd(v);
   }
   drawHand() {
-    const g = this.g, box = this.root.querySelector('.mj-hand'), hand = [...g.hands[0]]; let extra = null;
-    if (g.drawn != null && g.turn === 0 && !g.over) { extra = hand.splice(hand.lastIndexOf(g.drawn), 1)[0]; }
+    const v = this.v, box = this.q('.mj-hand'), hand = [...v.hand]; let extra = null;
+    if (v.drawn != null && v.turn === 0 && !v.over && hand.includes(v.drawn)) extra = hand.splice(hand.lastIndexOf(v.drawn), 1)[0];
     hand.sort((a, b) => a - b);
     const can = this.opt && this.opt.kind === 'self', all = extra == null ? hand : [...hand, extra];
     box.innerHTML = all.map((t, i) => this.tile(t, `me${can ? ' can' : ''}${this.pick === i ? ' up' : ''}${this.hint === t && can ? ' hint' : ''}${extra != null && i === all.length - 1 ? ' new' : ''}`, `data-i="${i}" data-t="${t}"`)).join('');
     if (can) box.querySelectorAll('.mjt').forEach(el => el.onclick = () => { const i = +el.dataset.i; if (this.pick === i) this.answer({ type: 'discard', tile: +el.dataset.t }); else { this.pick = i; this.drawHand(); } });
-    const c = toCounts(all), n = g.melds[0].length, s = all.length % 3 === 1 ? shanten(c, n) : Math.min(...[...new Set(all)].map(t => { c[t]--; const v = shanten(c, n); c[t]++; return v; }));
-    this.root.querySelector('.mj-info').textContent = g.over ? '' : can ? '轮到你：点一下选牌，再点一下打出' + (s === 0 ? ' · 可以听牌了！' : '') : s <= 0 ? '🎯 你听牌了！' : `再凑 ${s} 张就听牌`;
+    const c = toCounts(all), n = v.melds[0].length, s = all.length % 3 === 1 ? shanten(c, n) : Math.min(...[...new Set(all)].map(t => { c[t]--; const k = shanten(c, n); c[t]++; return k; }));
+    this.info = v.over ? '' : can ? '轮到你：点一下选牌，再点一下打出' + (s === 0 ? ' · 可以听牌了！' : '') : (s <= 0 ? '🎯 你听牌了！' : `再凑 ${s} 张就听牌`) + (this.opt || !v.human[v.turn] || !v.turn ? '' : ` · 等 ${v.names[v.turn]} 出牌`);
+    this.clock();
   }
-  ask(g, opt) {
-    this.opt = opt; this.pick = null; this.hint = null; this.drawHand();
-    const acts = this.root.querySelector('.mj-acts'), list = [];
+  clock() { const el = this.q('.mj-info'); if (!el || !this.v) return; const k = this.end && this.opt ? Math.max(0, Math.ceil((this.end - Date.now()) / 1000)) : 0; const s = this.info + (k ? ` · ⏳ ${k} 秒` : ''); if (el.textContent !== s) el.textContent = s; el.classList.toggle('hurry', k > 0 && k <= 6); }
+  showActs(opt) {
+    const v = this.v, acts = this.q('.mj-acts'), list = [];
     if (opt.hu) list.push(['胡！', { type: 'hu' }, 'gold']);
-    if (opt.kind === 'self') { opt.gang.forEach(t => list.push([`杠 ${tileName(t)}`, { type: 'gang', tile: t }])); }
+    if (opt.kind === 'self') opt.gang.forEach(t => list.push([`杠 ${tileName(t)}`, { type: 'gang', tile: t }]));
     else {
       if (opt.gang) list.push(['杠', { type: 'gang' }]);
       if (opt.peng) list.push(['碰', { type: 'peng' }]);
       opt.chi.forEach(need => list.push([`吃 ${need.map(tileName).join(' ')}`, { type: 'chi', need }]));
       list.push(['过', { type: 'pass' }]);
     }
-    acts.innerHTML = (opt.kind === 'claim' ? `<span class="mj-ask">${this.esc(g.names[opt.from])} 打出 ${tileName(opt.tile)}</span>` : '') + list.map((l, i) => `<button class="btn sm ${l[2] || ''}" data-i="${i}">${l[0]}</button>`).join('') + (opt.kind === 'self' ? '<button class="btn sm" data-hint>💡 帮我看看</button>' : '');
+    acts.innerHTML = (opt.kind === 'claim' ? `<span class="mj-ask">${this.esc(v.names[opt.from])} 打出 ${tileName(opt.tile)}</span>` : '') + list.map((l, i) => `<button class="btn sm ${l[2] || ''}" data-i="${i}">${l[0]}</button>`).join('') + (opt.kind === 'self' ? '<button class="btn sm" data-hint>💡 帮我看看</button>' : '');
     acts.querySelectorAll('[data-i]').forEach(b => b.onclick = () => this.answer(list[+b.dataset.i][1]));
-    const h = acts.querySelector('[data-hint]'); if (h) h.onclick = () => { this.hint = bestDiscard(g.hands[0], g.melds[0].length, g.seen()).t; this.drawHand(); };
-    return new Promise(r => this.pend = r);
+    const h = acts.querySelector('[data-hint]'); if (h) h.onclick = () => { const seen = toCounts([...this.v.river.flat(), ...this.v.melds.flat().flatMap(m => m.tiles)]); this.hint = bestDiscard(this.v.hand, this.v.melds[0].length, seen).t; this.drawHand(); };
   }
-  answer(a) { const p = this.pend; if (!p) return; this.pend = null; this.opt = null; this.root.querySelector('.mj-acts').innerHTML = ''; p(a); }
-  showEnd(o) {
-    const el = document.createElement('div'); el.className = 'mj-end';
-    el.innerHTML = `<b>${o.seat < 0 ? '流局，牌摸完了' : o.seat === 0 ? '🎉 你胡了！' : `${this.esc(this.names[o.seat])} 胡了`}</b>${o.seat >= 0 ? `<div>${o.zimo ? '自摸' : `${this.esc(this.names[o.from])} 放炮`} · ${o.fans.map(([n, k]) => `${n} ${k} 番`).join('、')} · 共 ${o.total} 番</div>` : ''}<div class="mj-prize"></div><button class="btn gold">再来一局</button>`;
-    this.root.querySelector('.mj-acts').replaceChildren(el); el.querySelector('button').onclick = () => this.start();
+  answer(a) { if (!this.opt) return; const id = this.askId; this.done = id; this.opt = null; this.q('.mj-acts').innerHTML = ''; this.drawHand(); this.onAnswer(id, a); }
+  showEnd(v) {
+    const o = v.over, el = document.createElement('div'); el.className = 'mj-end';
+    el.innerHTML = `<b>${o.seat < 0 ? '流局，牌摸完了' : o.seat === 0 ? '🎉 你胡了！' : `${this.esc(v.names[o.seat])} 胡了`}</b>${o.seat >= 0 ? `<div>${o.zimo ? '自摸' : `${this.esc(v.names[o.from])} 放炮`} · ${o.fans.map(([n, k]) => `${this.esc(n)} ${k} 番`).join('、')} · 共 ${o.total} 番</div>` : ''}<div class="mj-prize"></div>${v.host ? '<button class="btn gold">再来一局</button>' : '<div class="note">等桌主开下一局…</div>'}`;
+    this.q('.mj-acts').replaceChildren(el); const b = el.querySelector('button'); if (b) b.onclick = () => this.onAgain();
     el.scrollIntoView({ block: 'nearest' });
   }
-  prize(text) { const p = this.root.querySelector('.mj-prize'); if (p) p.textContent = text; }
+  prize(text) { const p = this.q('.mj-prize'); if (p) p.textContent = text; }
 }

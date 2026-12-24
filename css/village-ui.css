@@ -794,6 +794,26 @@ body.furn .hud:not(#furnBar) { display: none !important; }
 .mjt.hint { outline: 3px solid #ffd36b; }
 .mj-flash { position: absolute; font-size: 34px; font-weight: 900; color: var(--gold); text-shadow: 0 3px 0 var(--deep), 0 0 14px #000; animation: pop2 .25s; z-index: 3; pointer-events: none; }
 .mj-flash.s0 { bottom: 25%; left: 46%; } .mj-flash.s1 { right: 6%; top: 42%; } .mj-flash.s2 { top: 8%; left: 46%; } .mj-flash.s3 { left: 6%; top: 42%; }
+.mj-info.hurry { color: #ff9c8a; }
+.mj-lobby { background: radial-gradient(circle at 50% 40%, #2a8a63, #145540); border: 5px solid #6b3416; border-radius: 16px; padding: 14px 10px; color: #fff; text-align: center; }
+.mj-seats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.mj-seats > div { border: 2px dashed rgba(255, 255, 255, .35); border-radius: 12px; padding: 10px 3px; min-height: 84px; font-size: 13px; min-width: 0; }
+.mj-seats > div.on { border: 2px solid var(--gold); background: rgba(0, 0, 0, .22); }
+.mj-seats b { display: block; font-size: 20px; }
+.mj-seats span { display: block; margin-top: 3px; word-break: break-word; }
+.mj-seats small { color: var(--gold); }
+.mj-wait { margin: 14px 4px; font-size: 14px; font-weight: 700; color: var(--gold); }
+.mj-btns { display: flex; flex-direction: column; gap: 8px; }
+.mj-btns .btn { width: 100%; margin: 0; }
+.mj-chat { margin-top: 8px; }
+.mj-log { font-size: 13px; line-height: 1.5; color: var(--ink); text-align: left; }
+.mj-chat input { flex: 1; min-width: 0; height: 38px; border: 1.5px solid #e8c99a; border-radius: 999px; padding: 0 14px; font-size: 16px; font-family: inherit; background: #fff; color: var(--ink); outline: none; user-select: text; -webkit-user-select: text; }
+.mj-chat .btn { flex: none; margin: 0; }
+.mj-say { position: absolute; z-index: 4; max-width: 170px; padding: 5px 11px; border-radius: 13px; background: #fff7e6; color: var(--ink); font-size: 13px; font-weight: 700; box-shadow: 0 3px 10px rgba(0, 0, 0, .35); pointer-events: none; animation: pop2 .2s; }
+.mj-say.s0 { bottom: 24%; left: 38%; } .mj-say.s1 { right: 8px; top: 36%; } .mj-say.s2 { top: 34px; left: 38%; } .mj-say.s3 { left: 8px; top: 36%; }
+#mjCall { left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 92px); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 8px; z-index: 30; background: #fff7e6; color: var(--ink); border: 2px solid var(--gold2); border-radius: 16px; padding: 8px 8px 8px 14px; font-size: 14px; font-weight: 700; box-shadow: var(--shadow-lg); }
+#mjCall .btn { flex: none; margin: 0; }
+#mjCallNo { flex: none; border: 0; background: none; width: 30px; height: 34px; font-size: 20px; color: var(--ink); cursor: pointer; }
 .mj-end { width: 100%; background: var(--paper); color: var(--ink); border-radius: 12px; padding: 10px; font-size: 13px; line-height: 1.6; }
 .mj-end b { font-size: 18px; color: var(--red); }
 .mj-prize { color: #1f7a3a; font-weight: 700; margin: 2px 0 8px; }
@@ -864,3 +884,6 @@ body.phone #chatFeed { max-height: 56px; }
 body.phone .bub:not(.big) { font-size: 12px; padding: 4px 9px; max-width: 160px; }
 body.phone .tag { font-size: 11px; padding: 1px 7px; }
 body.phone #actTitle { font-size: 12px; padding: 3px 10px; }
+body.phone .mj-hand { flex-wrap: wrap; gap: 5px 0; }
+body.phone .mjt.me { flex: 0 0 calc(100% / 7 - 4px); margin: 0 2px; max-width: 46px; }
+body.phone .mjt.new { margin-left: 2px; outline: 2px solid var(--gold); }
