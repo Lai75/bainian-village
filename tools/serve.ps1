@@ -22,6 +22,7 @@ $MimeTypes = @{
   '.jpeg' = 'image/jpeg'
   '.svg'  = 'image/svg+xml'
   '.ico'  = 'image/x-icon'
+  '.glb'  = 'model/gltf-binary'
 }
 
 $rooms = @{}

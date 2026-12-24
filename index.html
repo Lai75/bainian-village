@@ -172,7 +172,7 @@ textarea.field{min-height:70px;resize:none}
 .toast{position:fixed;left:50%;top:38%;transform:translateX(-50%);background:rgba(0,0,0,.82);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;z-index:60;animation:pop .25s;white-space:nowrap;pointer-events:none;max-width:calc(100vw - 30px);overflow:hidden;text-overflow:ellipsis}
 </style>
 <link rel="stylesheet" href="css/village-ui.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -215,7 +215,9 @@ textarea.field{min-height:70px;resize:none}
   <button data-m="quiz">🔮<small>人格测试</small></button>
   <button data-m="emote">😊<small>表情</small></button>
   <button data-m="look">👗<small>造型</small></button>
-  <button data-m="joy">🕹<small>自由探索</small></button>
+  <button data-m="furn">🪑<small>摆家具</small></button>
+  <button data-m="god">⛩<small>请神</small></button>
+  <button data-m="joy">🕹<small>摇杆</small></button>
   <button data-m="music">🎵<small>音乐</small></button>
   <button data-m="share">📤<small>邀请</small></button>
   <button data-m="wall">📜<small>祝福墙</small></button>
@@ -245,6 +247,12 @@ textarea.field{min-height:70px;resize:none}
 <div class="hud" id="banner" hidden><span id="bannerText"></span><button class="go" id="bannerGo" hidden>前往</button></div>
 <div class="hud" id="nianBar" hidden><div>🐲 <b>今晚一起去村口打年兽！</b> <span id="nianHp" style="float:right"></span></div><div class="hp"><i id="nianHpBar"></i></div><div id="nianLog"></div></div>
 <div class="hud" id="onbBar" hidden><p id="onbText"></p><div class="row" id="onbBtns"></div></div>
+<div class="hud" id="feastBar" hidden><div id="feastText"></div><div class="feast-meter"><i id="feastFill"></i></div><button id="feastTap" hidden>捞！</button></div>
+<div class="hud" id="lionBar" hidden><span id="lionTime"></span><button class="go" id="lionStop">收狮</button></div>
+<div class="hud" id="furnBar" hidden>
+  <div class="fe-top"><b id="feName"></b><button class="btn sm" id="feRot">🔄 旋转</button><button class="btn sm" id="feDel">📦 收起</button><button class="btn sm" id="feReset">↩ 默认</button><button class="btn sm gold" id="feDone">完成</button></div>
+  <div id="feList"></div>
+</div>
 <div id="bigCount" hidden></div>
 <div id="fade"></div>
 
@@ -355,7 +363,7 @@ textarea.field{min-height:70px;resize:none}
   <div id="visitList"></div>
   <div class="sec">家园装饰 <span style="font-weight:400;color:var(--ink);opacity:.7">（限定的要靠春节事件获得）</span></div>
   <div class="grid" id="decorGrid"></div>
-  <div class="row"><button class="btn" id="homeStyleBtn">🎨 外观春联</button><button class="btn" id="homeShop">🛍 去商店</button><button class="btn gold" id="homeInvite">📤 叫朋友来</button></div>
+  <div class="row"><button class="btn" id="homeFurn">🪑 摆家具</button><button class="btn" id="homeStyleBtn">🎨 外观春联</button><button class="btn" id="homeShop">🛍 商店</button><button class="btn gold" id="homeInvite">📤 叫朋友来</button></div>
   <p class="note">朋友去过你家后，会发「拜访卡」给你；你打开拜访卡，他们就会出现在「今日来客」里，你也可以回访。</p>
 </div></div>
 <!-- 发红包 -->
@@ -418,6 +426,20 @@ textarea.field{min-height:70px;resize:none}
 <div class="modal" id="archiveModal" hidden><div class="sheet">
   <button class="close" data-close>×</button><h2>🗂 我的春节档案</h2><div id="archiveBody"></div>
 </div></div>
+<!-- 请神 / 年菜 / 麻将 -->
+<div class="modal" id="godModal" hidden><div class="sheet">
+  <button class="close" data-close>×</button><h2>⛩ 请神明回家坐镇</h2>
+  <p class="note" id="godNote" style="margin:0 0 10px"></p><div class="grid three" id="godGrid"></div>
+</div></div>
+<div class="modal" id="cookModal" hidden><div class="sheet">
+  <button class="close" data-close>×</button><h2 id="cookTitle"></h2><div id="cookBody"></div>
+</div></div>
+<div class="modal" id="feastModal" hidden><div class="sheet">
+  <button class="close" data-close>×</button><h2 id="feastTitle"></h2><div id="feastBody"></div>
+</div></div>
+<div class="modal center" id="mjModal" hidden><div class="sheet mj-sheet">
+  <button class="close" data-close>×</button><h2>🀄 拜年麻将</h2><div id="mjBody"></div>
+</div></div>
 <!-- 外婆来电 -->
 <div class="modal center" id="phoneModal" hidden><div class="sheet phone">
   <h2>📞 外婆来电</h2><div class="av">👵</div><p class="q" id="phoneText">……</p>
@@ -473,6 +495,12 @@ textarea.field{min-height:70px;resize:none}
 <script type="module">
 import * as THREE from 'three';
 import { VillageNet } from './js/multiplayer.js';
+import { loadModels, chopsticks, model, buildChibi } from './js/models.js';
+import { Street, STALLS, makeShop } from './js/street.js';
+import { Feast } from './js/feast.js';
+import { Ambience } from './js/ambience.js';
+import { MahjongTable } from './js/mahjong.js';
+import { ROOM, FURN, DEFAULT_ITEMS, NPC_ROOMS, DISHES, COOK_STEPS, GODS, MAX_GODS, TALKS, TALK_SPECIAL, FRIEND_ASKS, FRIEND_REPLIES, cleanRoom } from './js/home-data.js';
 
 // ===================== 工具 =====================
 const $ = s => document.querySelector(s);
@@ -523,31 +551,30 @@ function drum(n = 12) {
     o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.22);
   }
 }
-let musicTimer = null;
-const MEL = [0, 2, 4, 2, 5, 4, 2, -1, 1, 3, 4, 3, 2, 1, 0, -1, 4, 5, 4, 2, 1, 2, 0, -1];
-function toggleMusic() {
-  if (musicTimer) { clearInterval(musicTimer); musicTimer = null; return false; }
-  let i = 0;
-  musicTimer = setInterval(() => { const n = MEL[i % MEL.length]; if (i % 4 === 0) tone(110, .12, .15); i++; if (n >= 0) tone([523, 587, 659, 784, 880, 1046][n], .07, .35, 'triangle'); }, 280);
-  return true;
-}
+// 夜市的声音：第一次碰屏幕后自动响起，「更多 → 音乐」可以关掉并记住
+const amb = new Ambience(audio); let soundOn = store.get('sound', true);
+function toggleMusic() { soundOn = !soundOn; store.set('sound', soundOn); try { soundOn ? amb.start() : amb.stop(); } catch (e) { console.warn(e); } return soundOn; }
+const wakeSound = () => { if (soundOn && !amb.on) try { amb.start(); } catch (e) { console.warn(e); } };
+addEventListener('pointerup', wakeSound); addEventListener('keydown', wakeSound);
+document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
 
 // ===================== 内容 =====================
 const OPT = {
   skin: ['#ffe0c4', '#f6c9a0', '#e0a878', '#b07a4f'],
-  hair: [['short', '短发'], ['buns', '丸子头'], ['long', '长发'], ['cap', '瓜皮帽']],
+  hair: [['short', '短发'], ['buns', '丸子头'], ['long', '长发'], ['cap', '瓜皮帽'], ['braid', '双辫子'], ['curly', '卷卷头']],
   hairColor: ['#2b1d16', '#6b3f24', '#c08a2a', '#9a1b2a', '#d8d8d8'],
   eyes: [['dot', '豆豆眼'], ['happy', '笑眯眯'], ['big', '大眼睛']],
   mouth: [['smile', '微笑'], ['open', '哈哈'], ['cat', '猫猫嘴']],
   outfit: ['#c8102e', '#e8b33b', '#1f7a6d', '#e86a92', '#2f5fb3', '#7b3fa0'],
-  acc: [['none', '无'], ['shades', '墨镜'], ['flower', '小花']]
+  cloth: [['tang', '唐装'], ['qipao', '旗袍裙'], ['vest', '毛边棉袄']],
+  acc: [['none', '无'], ['shades', '墨镜'], ['glasses', '圆眼镜'], ['flower', '小花'], ['scarf', '红围巾']]
 };
-const ROWS = [['skin', '脸色', 1], ['hair', '发型', 0], ['hairColor', '发色', 1], ['eyes', '眼睛', 0], ['mouth', '嘴巴', 0], ['outfit', '衣服', 1], ['acc', '配件', 0]];
+const ROWS = [['skin', '脸色', 1], ['hair', '发型', 0], ['hairColor', '发色', 1], ['eyes', '眼睛', 0], ['mouth', '嘴巴', 0], ['cloth', '款式', 0], ['outfit', '衣服', 1], ['acc', '配件', 0]];
 const val = x => Array.isArray(x) ? x[0] : x;
 const randomAvatar = () => Object.fromEntries(ROWS.map(([k]) => [k, val(rand(OPT[k]))]));
 const COUPLETS = [['迎春接福', '万事如意'], ['岁岁平安', '年年有余'], ['天增岁月', '人添福寿'], ['学业进步', '前程似锦']];
 const NAMES = ['很会吃的年糕', '爱睡觉的汤圆', '暴富小橘子', '熬夜的饺子', '开心的麻花', '佛系的鱼丸', '发财的肉干', '好运的煎堆'];
-const WALKER_NAMES = ['路过的汤圆', '买年货的阿姨', '放假的学生', '迷路的饺子'];
+const WALKER_NAMES = ['路过的汤圆', '买年货的阿姨', '放假的学生', '迷路的饺子', '扫货的安娣'];
 const GREET = ['新年快乐！', '恭喜发财！', '身体健康！', '万事如意！', '年年有余！', '心想事成！', '大吉大利！'];
 const PASSERBY = ['新年快乐！', '恭喜发财！', 'Huat ah！', '吃饱没？', '红包拿来～', '身体健康！'];
 const HB = [['福气', 88], ['暴富', 66], ['好运', 168], ['桃花', 52], ['健康', 100], ['学业', 99]];
@@ -561,11 +588,11 @@ const QIAN = [
 // 亲戚问题：每个人都有，二姑和大伯会连问
 const NPCS = [
   { id: 'waipo', name: '外婆', plaque: '外婆家', wall: '#f3dcb0', roof: '#7a1f1f', door: '#b3121f', couplet: ['福如东海', '寿比南山'], side: -1, z: 8, hb: .7,
-    avatar: { skin: '#f6c9a0', hair: 'buns', hairColor: '#d8d8d8', eyes: 'happy', mouth: 'smile', outfit: '#7b3fa0', acc: 'none' },
+    avatar: { skin: '#f6c9a0', hair: 'curly', hairColor: '#d8d8d8', eyes: 'happy', mouth: 'smile', cloth: 'vest', outfit: '#7b3fa0', acc: 'glasses' },
     lines: ['乖孙来啦！快进来吃年糕！', '怎么又瘦了？多吃点！', '读书累不累？身体最重要。', '外婆给你包了红包～'],
     qs: [{ q: '乖孙，什么时候回来吃饭啊？', opts: [['今晚就回来！', '好好好，外婆煮你最爱吃的！', 3], ['最近比较忙…', '再忙也要吃饭啊，身体要紧。', 1], ['我现在不就在这里吗', '哈哈，对哦！快进来！', 2]] }] },
   { id: 'ergu', name: '二姑', plaque: '二姑家', wall: '#f7e2c0', roof: '#8b1a1a', door: '#c0392b', couplet: ['岁岁平安', '年年有余'], side: 1, z: 14, hb: .25,
-    avatar: { skin: '#ffe0c4', hair: 'short', hairColor: '#5a1a1a', eyes: 'big', mouth: 'open', outfit: '#e86a92', acc: 'flower' },
+    avatar: { skin: '#ffe0c4', hair: 'short', hairColor: '#5a1a1a', eyes: 'big', mouth: 'open', cloth: 'qipao', outfit: '#e86a92', acc: 'flower' },
     lines: ['哎呀越来越好看了！', '吃多点肉干！', '你表哥今年升职了哦～'],
     qs: [
       { q: '哎呀长这么大了！有对象了没有？', opts: [['还没，在专心读书', '读书好！但也不要太挑哦～', 2], ['有啦有啦', '哦？几时带回来给二姑看看！', 1], ['二姑你吃橘子 🍊', '……好啦好啦不问了，哈哈！', 3]] },
@@ -580,7 +607,7 @@ const NPCS = [
     lines: ['新年快乐！', '今年业绩就靠你啦！', '红包拿去，别说老板小气～'],
     qs: [{ q: '初八记得回来上班哦！今年目标定了吗？', opts: [['业绩翻倍！', '好！红包加码！', 3], ['先把假放完…', '哈哈，也对，好好休息。', 2], ['老板我想加薪', '……我们初八再聊。', 1]] }] },
   { id: 'dabo', name: '大伯', plaque: '大伯家', wall: '#efd9b5', roof: '#5a2a1a', door: '#9a3a1a', couplet: ['家和万事兴', '春满人间'], side: 1, z: -10, hb: .4,
-    avatar: { skin: '#e0a878', hair: 'short', hairColor: '#9a9a9a', eyes: 'dot', mouth: 'smile', outfit: '#1f5a4a', acc: 'none' },
+    avatar: { skin: '#e0a878', hair: 'short', hairColor: '#9a9a9a', eyes: 'dot', mouth: 'smile', cloth: 'vest', outfit: '#1f5a4a', acc: 'none' },
     lines: ['来来来，大伯家的肉干最好吃！', '读书要认真啊！', '大伯年轻时候啊……'],
     qs: [
       { q: '什么时候买房啊？', opts: [['在存首期中', '好！有计划就好！', 2], ['房价太高了大伯', '唉，年轻人真辛苦，红包加多一点', 3], ['大伯你家很大，我住你家', '哈哈哈哈，你这孩子！', 2]] },
@@ -664,7 +691,12 @@ const ACH = [
   ['send1', '💌', '有福同享', '给朋友发一个红包', s => [s.sentHb, 1], 30],
   ['photo1', '📸', '春节留影', '拍一张我的春节', s => [s.photo, 1], 20],
   ['relatives', '😅', '亲戚应付大师', '回答完所有亲戚的问题', s => [s.qsDone, 5], 120],
-  ['inside5', '🚪', '串门达人', '走进 5 户人家里拜年', s => [s.inside.length, 5], 66]
+  ['inside5', '🚪', '串门达人', '走进 5 户人家里拜年', s => [s.inside.length, 5], 66],
+  ['cook5', '🍳', '年菜大厨', '学会煮 5 道年菜', s => [Object.keys(s.dishes).length, 5], 88],
+  ['mj1', '🀄', '胡啦！', '打麻将胡一次牌', s => [s.mjWin, 1], 66],
+  ['fire1', '🪣', '救火英雄', '扑灭一场鞭炮引起的火', s => [s.fire, 1], 50],
+  ['god3', '⛩', '满堂神光', '请过 3 位神明回家', s => [s.gods.length, 3], 66],
+  ['talk10', '💬', '贴心晚辈', '和大家聊天 10 次', s => [s.talks, 10], 66]
 ];
 const PERSONA = {
   rich: ['🤑', '暴富型打工人', '发财、好运、少被催婚'], zen: ['🧘', '佛系亲戚型', '躺平、吃好、不比较'],
@@ -701,10 +733,11 @@ me.createdAt = me.createdAt || Date.now();
 me.couplet = me.couplet || ['迎春接福', '万事如意'];
 me.style = Object.assign({ wall: '#f6dcae', roof: '#8b1a1a', door: '#b3121f', plaque: me.name + '家', couplet: [...me.couplet] }, me.style || {});
 if (!me.style.couplet || me.style.couplet.length < 2) me.style.couplet = [...me.couplet];
+me.room = cleanRoom(me.room); me.furn = (Array.isArray(me.furn) ? me.furn : []).filter(t => Object.hasOwn(FURN, t));
 let friends = store.get('friends', []);
 let msgs = store.get('msgs', {});
 let inv = store.get('inv', { owned: [], suit: null, off: [] });
-let stats = Object.assign({ bai: 0, hb: 0, msgs: 0, waipo: 0, fuEarned: 0, lion: 0, nian: 0, sentHb: 0, photo: 0, qsDone: 0, houses: [], inside: [] }, store.get('stats', {}));
+let stats = Object.assign({ bai: 0, hb: 0, msgs: 0, waipo: 0, fuEarned: 0, lion: 0, nian: 0, sentHb: 0, photo: 0, qsDone: 0, houses: [], inside: [], gods: [], dishes: {}, talks: 0, mjPlay: 0, mjWin: 0, fire: 0 }, store.get('stats', {}));
 let achDone = store.get('ach', []);
 let onb = store.get('onb', firstTime ? 0 : 99);
 let daily = store.get('daily', null);
@@ -770,121 +803,53 @@ function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.asp
 addEventListener('resize', resize); resize();
 const FONT = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
-scene.background = canvasTex(4, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3d2466'); gr.addColorStop(.45, '#c4577a'); gr.addColorStop(.75, '#ff9a76'); gr.addColorStop(1, '#ffd3a0'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
-scene.fog = new THREE.Fog(0xf2a585, 40, 120);
-scene.add(new THREE.HemisphereLight(0xffe3c2, 0x8a4a3a, 1.6));
+scene.background = new THREE.Color('#1a1c4c');
+scene.fog = new THREE.Fog(0x3d2a4c, 38, 130);
+const hemi = new THREE.HemisphereLight(0xffe3c2, 0x8a4a3a, 1.6); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0dd, 2.0);
-sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+sun.castShadow = true; sun.shadow.mapSize.setScalar(matchMedia('(pointer: coarse)').matches ? 1024 : 2048); sun.shadow.radius = 3;
 Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 70 }); sun.shadow.bias = -0.0008;
 scene.add(sun, sun.target);
+// 街上是夜晚：天光偏蓝、主光是暖的灯火；屋里维持原来的亮度
+function setMood(inside) {
+  hemi.color.set(inside ? 0xffe3c2 : 0xa9a4e6); hemi.groundColor.set(inside ? 0x8a4a3a : 0xb8603a); hemi.intensity = inside ? 1.6 : 1.5;
+  sun.color.set(inside ? 0xfff0dd : 0xffd2a0); sun.intensity = inside ? 2 : 1.55;
+}
+setMood(false);
 const grad = new THREE.DataTexture(new Uint8Array([165, 215, 255]), 3, 1, THREE.RedFormat); grad.needsUpdate = true; grad.minFilter = grad.magFilter = THREE.NearestFilter;
 const matCache = {}, basicCache = {};
 const M = c => matCache[c] || (matCache[c] = new THREE.MeshToonMaterial({ color: c, gradientMap: grad }));
 const B = c => basicCache[c] || (basicCache[c] = new THREE.MeshBasicMaterial({ color: c }));
 function mesh(geo, mat, x = 0, y = 0, z = 0, shadow = true) { const m = new THREE.Mesh(geo, typeof mat === 'string' ? M(mat) : mat); m.position.set(x, y, z); if (shadow) { m.castShadow = true; m.receiveShadow = true; } return m; }
 function plane(w, h, tex, x, y, z) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .3 })); m.position.set(x, y, z); return m; }
-function roofGeo(w, d, h) { const s = new THREE.Shape(); s.moveTo(-d / 2, 0); s.lineTo(0, h); s.lineTo(d / 2, 0); s.lineTo(-d / 2, 0); const g = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }); g.translate(0, 0, -w / 2); g.rotateY(Math.PI / 2); return g; }
 const plaqueTex = text => canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#3a0a10'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8b33b'; g.lineWidth = 10; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#ffd36b'; g.font = `bold ${Math.min(72, 430 / [...text].length)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 4); });
 const coupletTex = text => canvasTex(96, 420, (g, w, h) => { g.fillStyle = '#d0142c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8b33b'; g.lineWidth = 4; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#ffd36b'; const n = [...text].length, step = (h - 40) / n; g.font = `bold ${Math.min(62, step * .8)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; [...text].forEach((ch, i) => g.fillText(ch, w / 2, 20 + step * (i + .5))); });
 const FU_TEX = canvasTex(256, 256, (g, w, h) => { g.translate(w / 2, h / 2); g.rotate(Math.PI / 4); g.fillStyle = '#e0182f'; g.fillRect(-84, -84, 168, 168); g.strokeStyle = '#ffd36b'; g.lineWidth = 8; g.strokeRect(-76, -76, 152, 152); g.rotate(-Math.PI / 4 + Math.PI); g.fillStyle = '#ffd36b'; g.font = `900 120px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('福', 0, 6); });
-const WIN_TEX = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#ffcf7a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#7a3a1a'; g.lineWidth = 12; g.strokeRect(6, 6, w - 12, h - 12); g.lineWidth = 6; for (const p of [43, 85]) { g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.moveTo(0, p); g.lineTo(w, p); g.stroke(); } });
 const SIGN = (text, bg = '#6b3f24') => canvasTex(320, 96, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8b33b'; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#ffd36b'; g.font = `bold ${Math.min(50, 280 / [...text].length * 1.6)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 3); });
 const DOT_TEX = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.4, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
 
-// ===================== 人物（含商店服装） =====================
-const SUIT_COLOR = { caishen: '#c8102e', gold: '#e8b33b', lion: '#e0182f', nian: '#d9531e', bigcaishen: '#e8b33b' };
-function ingotMesh(s = 1) { const g = new THREE.Group(); const b = mesh(new THREE.CylinderGeometry(.35 * s, .25 * s, .2 * s, 16), '#f5b700'); b.scale.z = .6; g.add(b); const t = mesh(new THREE.SphereGeometry(.2 * s, 12, 8), '#ffd36b', 0, .12 * s, 0); t.scale.set(1, .7, .7); g.add(t); return g; }
-function buildChibi(a0, suit) {
-  const a = suit ? { ...a0, outfit: SUIT_COLOR[suit] } : a0;
-  const rig = new THREE.Group(), P = {};
-  for (const s of [-1, 1]) {
-    const pv = new THREE.Group(); pv.position.set(s * .12, .42, 0);
-    pv.add(mesh(new THREE.CapsuleGeometry(.085, .2, 4, 8), '#3a0a10', 0, -.2, 0));
-    const shoe = mesh(new THREE.SphereGeometry(.11, 12, 8), '#1a0508', 0, -.4, .04); shoe.scale.set(1, .6, 1.4); pv.add(shoe);
-    rig.add(pv); P[s < 0 ? 'legR' : 'legL'] = pv;
-  }
-  const up = new THREE.Group(); up.position.y = .42; rig.add(up); P.upper = up;
-  up.add(mesh(new THREE.CylinderGeometry(.24, .34, .56, 20), a.outfit, 0, .28, 0));
-  up.add(mesh(new THREE.CylinderGeometry(.347, .347, .05, 20), '#e8b33b', 0, .03, 0));
-  const collar = mesh(new THREE.TorusGeometry(.17, .03, 8, 20), '#e8b33b', 0, .55, 0); collar.rotation.x = Math.PI / 2; up.add(collar);
-  [[.42, .265], [.3, .29], [.18, .315]].forEach(([y, z]) => up.add(mesh(new THREE.SphereGeometry(.028, 8, 6), B('#ffd36b'), 0, y, z, false)));
-  for (const s of [-1, 1]) {
-    const pv = new THREE.Group(); pv.position.set(s * .27, .5, 0);
-    pv.add(mesh(new THREE.CapsuleGeometry(.065, .2, 4, 8), a.outfit, 0, -.16, 0));
-    pv.add(mesh(new THREE.SphereGeometry(.075, 12, 8), a.skin, 0, -.33, 0));
-    up.add(pv); P[s < 0 ? 'armR' : 'armL'] = pv;
-  }
-  const inc = new THREE.Group(); inc.position.set(0, .3, .5); inc.visible = false;
-  for (const dx of [-.05, 0, .05]) { inc.add(mesh(new THREE.CylinderGeometry(.012, .012, .5, 6), '#a0522d', dx, .2, 0, false)); inc.add(mesh(new THREE.SphereGeometry(.022, 6, 6), B('#ff5a1f'), dx, .46, 0, false)); }
-  up.add(inc); P.inc = inc;
-  const hd = new THREE.Group(); hd.position.y = .9; up.add(hd); P.head = hd;
-  hd.add(mesh(new THREE.SphereGeometry(.4, 32, 24), a.skin));
-  const ink = B('#2b1d16');
-  for (const s of [-1, 1]) {
-    if (a.eyes === 'dot') hd.add(mesh(new THREE.SphereGeometry(.045, 10, 8), ink, s * .14, .02, .36, false));
-    else if (a.eyes === 'big') { hd.add(mesh(new THREE.SphereGeometry(.07, 12, 10), ink, s * .14, .02, .34, false)); hd.add(mesh(new THREE.SphereGeometry(.024, 8, 6), B('#ffffff'), s * .14 + .025, .05, .405, false)); }
-    else hd.add(mesh(new THREE.TorusGeometry(.05, .014, 6, 12, Math.PI), ink, s * .14, 0, .375, false));
-    const ck = mesh(new THREE.SphereGeometry(.07, 10, 8), new THREE.MeshBasicMaterial({ color: '#ff8a9a', transparent: true, opacity: .65 }), s * .24, -.1, .3, false); ck.scale.set(1, .6, .4); hd.add(ck);
-  }
-  const red = B('#a3122a');
-  if (a.mouth === 'smile') { const m = mesh(new THREE.TorusGeometry(.06, .014, 6, 12, Math.PI), red, 0, -.11, .385, false); m.rotation.z = Math.PI; hd.add(m); }
-  else if (a.mouth === 'open') { const m = mesh(new THREE.SphereGeometry(.07, 12, 8), red, 0, -.14, .36, false); m.scale.set(1, .8, .5); hd.add(m); }
-  else for (const s of [-1, 1]) { const m = mesh(new THREE.TorusGeometry(.035, .012, 6, 10, Math.PI), red, s * .035, -.12, .385, false); m.rotation.z = Math.PI; hd.add(m); }
-  const H = a.hairColor;
-  const cap = () => { const c = mesh(new THREE.SphereGeometry(.43, 32, 16, 0, Math.PI * 2, 0, 1.3), H); c.rotation.x = -.4; return c; };
-  const hatSuit = suit && suit !== 'gold';
-  if (!hatSuit) {
-    if (a.hair === 'short') hd.add(cap());
-    if (a.hair === 'buns') { hd.add(cap()); for (const s of [-1, 1]) { hd.add(mesh(new THREE.SphereGeometry(.16, 14, 10), H, s * .28, .32, -.06)); hd.add(mesh(new THREE.SphereGeometry(.05, 8, 6), B('#e0182f'), s * .2, .3, .1, false)); } }
-    if (a.hair === 'long') { hd.add(cap()); const b = mesh(new THREE.SphereGeometry(.45, 24, 16), H, 0, -.2, -.17); b.scale.set(1, 1.25, .75); hd.add(b); }
-    if (a.hair === 'cap') { const g = new THREE.Group(); g.rotation.x = -.2; g.add(mesh(new THREE.SphereGeometry(.43, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), '#7a0010', 0, .04, 0)); g.add(mesh(new THREE.CylinderGeometry(.44, .44, .07, 24), '#3a0a10', 0, .06, 0)); g.add(mesh(new THREE.SphereGeometry(.055, 8, 6), '#e0182f', 0, .48, 0)); hd.add(g); }
-  } else hd.add(cap());
-  if (a.acc === 'shades' && !hatSuit) { for (const s of [-1, 1]) hd.add(mesh(new THREE.BoxGeometry(.15, .1, .03), B('#111111'), s * .14, .03, .39, false)); hd.add(mesh(new THREE.BoxGeometry(.08, .02, .02), B('#111111'), 0, .05, .4, false)); }
-  if (a.acc === 'flower' && !hatSuit) { const f = new THREE.Group(); f.position.set(.3, .3, .14); for (let i = 0; i < 5; i++) { const ang = i / 5 * Math.PI * 2; f.add(mesh(new THREE.SphereGeometry(.055, 8, 6), B('#ff8fb1'), Math.cos(ang) * .07, Math.sin(ang) * .07, 0, false)); } f.add(mesh(new THREE.SphereGeometry(.045, 8, 6), B('#ffd36b'), 0, 0, .02, false)); hd.add(f); }
-  // 服装的帽子和道具
-  if (suit === 'caishen' || suit === 'bigcaishen') {
-    const big = suit === 'bigcaishen', hc = big ? '#e8b33b' : '#3a0a10';
-    const hat = new THREE.Group(); hat.position.y = .3; hat.rotation.x = -.15;
-    hat.add(mesh(new THREE.CylinderGeometry(.3, .38, .35, 20), hc, 0, .12, 0));
-    hat.add(mesh(new THREE.CylinderGeometry(.42, .42, .06, 20), big ? '#c8102e' : '#e8b33b', 0, -.04, 0));
-    for (const s of [-1, 1]) { const w = mesh(new THREE.BoxGeometry(.4, .07, .14), big ? '#c8102e' : '#e8b33b', s * .5, .2, 0); w.rotation.z = s * .25; hat.add(w); }
-    hat.add(mesh(new THREE.SphereGeometry(.07, 10, 8), B('#ffd36b'), 0, .14, .33, false));
-    hd.add(hat);
-    const beard = mesh(new THREE.ConeGeometry(.12, .32, 10), '#1a1a1a', 0, -.38, .26); beard.rotation.x = Math.PI; hd.add(beard);
-    if (big) { const ing = ingotMesh(.6); ing.position.set(0, -.36, .06); P.armR.add(ing); }
-  }
-  if (suit === 'gold') { const crown = mesh(new THREE.TorusGeometry(.38, .045, 8, 24), '#ffd36b', 0, .26, -.04); crown.rotation.x = Math.PI / 2 - .3; hd.add(crown); }
-  if (suit === 'lion') {
-    const hood = mesh(new THREE.SphereGeometry(.47, 24, 16, 0, Math.PI * 2, 0, 1.45), '#e0182f'); hood.rotation.x = -.5; hd.add(hood);
-    for (const s of [-1, 1]) { hd.add(mesh(new THREE.SphereGeometry(.1, 10, 8), B('#ffffff'), s * .16, .4, .2, false)); hd.add(mesh(new THREE.SphereGeometry(.05, 8, 6), B('#111111'), s * .16, .42, .29, false)); const ear = mesh(new THREE.ConeGeometry(.08, .2, 8), '#e8b33b', s * .36, .36, -.05); ear.rotation.z = -s * .5; hd.add(ear); }
-    hd.add(mesh(new THREE.ConeGeometry(.06, .2, 8), '#ffd36b', 0, .56, .05));
-    for (let i = -2; i <= 2; i++) hd.add(mesh(new THREE.SphereGeometry(.06, 8, 6), '#ffffff', i * .1, .22, .38));
-  }
-  if (suit === 'nian') {
-    for (const s of [-1, 1]) { const h2 = mesh(new THREE.ConeGeometry(.08, .32, 10), '#ffd36b', s * .22, .42, 0); h2.rotation.z = -s * .35; hd.add(h2); const f = mesh(new THREE.ConeGeometry(.025, .08, 6), B('#ffffff'), s * .05, -.19, .37, false); f.rotation.x = Math.PI; hd.add(f); }
-    const mane = mesh(new THREE.TorusGeometry(.4, .1, 8, 20), '#2f7a3a', 0, -.05, -.05); mane.rotation.x = Math.PI / 2; hd.add(mane);
-  }
-  rig.traverse(o => { if (o.isMesh) o.receiveShadow = false; });
-  return { rig, P };
-}
+// ===================== 人物（模型在 assets/models，由 tools/blender 生成） =====================
+try { await loadModels(); } catch (e) { console.error(e); $('#loading').innerHTML = '模型没有下载成功<small>检查一下网络，然后点这里重试</small>'; $('#loading').onclick = () => location.reload(); throw e; }
+function ingotMesh(s = 1) { const g = new THREE.Group(), m = model('ingot'); m.scale.setScalar(.8 * s); g.add(m); return g; }
 
 const labels = $('#labels'), charas = [];
+const LITE = matchMedia('(pointer: coarse)').matches; // 手机上，除了你自己，其他人用省面版
 class Chara {
   constructor(avatar, name, kind = '', suit = null) {
-    this.root = new THREE.Group(); scene.add(this.root);
-    this.speed = 0; this.phase = 0; this.t = Math.random() * 10; this.action = null; this.targetYaw = null;
+    this.isMe = kind === 'me'; this.root = new THREE.Group(); scene.add(this.root);
+    this.speed = 0; this.phase = 0; this.pose = ''; this.sitY = .08; this.t = Math.random() * 10; this.action = null; this.targetYaw = null;
     this.hiddenByState = false;
     this.tag = document.createElement('div'); this.tag.className = 'tag ' + kind; this.tag.textContent = name; labels.appendChild(this.tag);
     this.bub = document.createElement('div'); this.bub.className = 'bub'; this.bub.hidden = true; labels.appendChild(this.bub);
     this.setAvatar(avatar, suit); charas.push(this);
   }
-  setAvatar(a, suit) { if (this.rig) this.root.remove(this.rig); const { rig, P } = buildChibi(a, suit); rig.scale.setScalar(1.05); this.rig = rig; this.P = P; this.root.add(rig); this.avatar = a; }
+  setAvatar(a, suit) { if (this.rig) { this.root.remove(this.rig); this.free(); } const { rig, P, dispose } = buildChibi(a, suit, LITE && !this.isMe); this.free = dispose; rig.scale.setScalar(1.05); this.rig = rig; this.P = P; this.root.add(rig); this.avatar = a; }
   setName(n) { this.tag.textContent = n; }
   say(text, ms = 2800, big = false) { this.bub.textContent = text; this.bub.className = 'bub' + (big ? ' big' : ''); this.bub.hidden = false; clearTimeout(this._bt); this._bt = setTimeout(() => this.bub.hidden = true, ms); }
   play(a, d) { this.action = a; this.at = 0; this.ad = d; }
   faceTo(x, z) { this.targetYaw = Math.atan2(x - this.root.position.x, z - this.root.position.z); }
   get pos() { return this.root.position; }
-  remove() { scene.remove(this.root); this.tag.remove(); this.bub.remove(); charas.splice(charas.indexOf(this), 1); }
+  remove() { scene.remove(this.root); this.free(); this.tag.remove(); this.bub.remove(); charas.splice(charas.indexOf(this), 1); }
   update(dt) {
     this.t += dt;
     const P = this.P, mv = this.speed > .1;
@@ -897,14 +862,20 @@ class Chara {
     P.head.rotation.set(0, 0, mv ? 0 : Math.sin(this.t * 1.3) * .05);
     P.inc.visible = false;
     let jy = 0;
+    if (this.pose === 'sit') { P.legL.rotation.x = P.legR.rotation.x = -1.4; P.armL.rotation.set(-.6, 0, .12); P.armR.rotation.set(this.dining ? -1.15 : -.6, 0, -.12); jy = this.sitY; }
+    if (this.dining && !P.sticks) P.armR.add(P.sticks = chopsticks());
+    if (P.sticks) P.sticks.visible = !!this.dining && this.pose === 'sit';
     if (this.action) {
       this.at += dt; const k = Math.min(1, this.at / this.ad), A = this.action;
       if (A === 'bow' || A === 'bow3' || A === 'hold') { P.armL.rotation.set(-1.25, 0, -.38); P.armR.rotation.set(-1.25, 0, .38); P.upper.rotation.x = Math.max(0, Math.sin(k * (A === 'bow' ? 1 : 3) * Math.PI)) * .45; if (A === 'hold') P.inc.visible = true; }
       else if (A === 'wave') P.armR.rotation.set(0, 0, -2.6 + Math.sin(this.at * 14) * .35);
-      else if (A === 'jump') { jy = Math.abs(Math.sin(k * Math.PI * 2)) * .5; P.armL.rotation.set(0, 0, 2.4); P.armR.rotation.set(0, 0, -2.4); }
+      else if (A === 'jump') { jy += Math.abs(Math.sin(k * Math.PI * 2)) * .5; P.armL.rotation.set(0, 0, 2.4); P.armR.rotation.set(0, 0, -2.4); }
       else if (A === 'heart') { P.armL.rotation.set(-.3, 0, 2.7); P.armR.rotation.set(-.3, 0, -2.7); }
       else if (A === 'throw') P.armR.rotation.set(-2.4 * Math.sin(k * Math.PI), 0, -.25);
       else if (A === 'hit') { P.armR.rotation.set(-2.6 * Math.abs(Math.sin(k * Math.PI * 3)), 0, -.25); P.armL.rotation.set(-1.2, 0, .3); }
+      else if (A === 'lift') P.armR.rotation.set(-1.7 - Math.sin(k * Math.PI) * .9, 0, -.1);
+      else if (A === 'cheer') { P.armR.rotation.set(-1.9, 0, -.1); P.armL.rotation.set(-1.7, 0, .1); }
+      else if (A === 'eat') P.armR.rotation.set(k < .4 ? -1.0 : -1.0 - Math.sin((k - .4) / .6 * Math.PI) * 1.2, 0, -.05);
       if (k >= 1) this.action = null;
     }
     this.rig.position.y = jy;
@@ -921,43 +892,22 @@ function lanternMesh(r = .3) {
   g.add(mesh(new THREE.CylinderGeometry(r * .5, r * .5, r * .18, 12), B('#e8b33b'), 0, r * 1.15, 0, false)); g.add(mesh(new THREE.CylinderGeometry(r * .5, r * .5, r * .18, 12), B('#e8b33b'), 0, -r * 1.15, 0, false));
   g.add(mesh(new THREE.CylinderGeometry(r * .06, r * .06, r * 1.1, 6), B('#e8b33b'), 0, -r * 1.7, 0, false)); return g;
 }
-function orangeTree(s = 1) {
-  const g = new THREE.Group(); g.scale.setScalar(s);
-  g.add(mesh(new THREE.CylinderGeometry(.32, .26, .45, 12), '#8a4b20', 0, .22, 0)); g.add(mesh(new THREE.SphereGeometry(.55, 14, 10), '#2f7a3a', 0, 1.0, 0));
-  for (let i = 0; i < 7; i++) { const a = i * 2.4, h = .8 + (i % 3) * .18; g.add(mesh(new THREE.SphereGeometry(.085, 8, 6), '#ff9a1a', Math.cos(a) * .5, h, Math.sin(a) * .5, false)); }
-  return g;
-}
-function makeHouse(h) {
-  const g = new THREE.Group(), R = {};
-  g.add(mesh(new THREE.BoxGeometry(7.4, .3, 6.4), '#9a7048', 0, .15, 0));
-  R.wallMesh = mesh(new THREE.BoxGeometry(6.6, 3.2, 5.2), h.wall || '#f6dcae', 0, 1.9, 0); g.add(R.wallMesh);
-  g.add(mesh(new THREE.BoxGeometry(7.6, .2, 6.4), '#e8b33b', 0, 3.5, 0));
-  R.roof = mesh(roofGeo(7.6, 6.6, 2.0), h.roof || '#8b1a1a', 0, 3.6, 0); g.add(R.roof);
-  g.add(mesh(new THREE.BoxGeometry(7.9, .2, .2), '#e8b33b', 0, 5.6, 0));
-  R.frame = mesh(new THREE.BoxGeometry(2.4, 2.6, .1), '#3a0a10', 0, 1.6, 2.62); g.add(R.frame);
-  R.doors = []; R.couplets = [];
+const orangeTree = (s = 1) => { const m = model('kumquat'); m.scale.setScalar(s * .8); return m; };
+function makeHouse(h, k = 0) {
+  const { g, paint } = makeShop(k, { wall: h.wall || '#f6dcae', roof: h.roof || '#8b1a1a', door: h.door || '#b3121f' }), R = { paint, couplets: [] };
   const cpl = h.couplet || ['迎春接福', '万事如意'];
-  for (const s of [-1, 1]) {
-    const d = mesh(new THREE.BoxGeometry(1.05, 2.45, .12), h.door || '#b3121f', s * .54, 1.55, 2.68); g.add(d); R.doors.push(d);
-    g.add(mesh(new THREE.SphereGeometry(.07, 8, 6), '#e8b33b', s * .15, 1.45, 2.77));
-    const cp = plane(.42, 1.9, coupletTex(cpl[s < 0 ? 0 : 1] || '迎春接福'), s * 1.55, 1.65, 2.62); g.add(cp); R.couplets.push(cp);
-    g.add(plane(1.3, 1.3, WIN_TEX, s * 2.5, 1.9, 2.61));
-    const L = lanternMesh(); L.position.set(s * 2.4, 2.9, 3.0); g.add(L); swingers.push(L);
-    const T = orangeTree(); T.position.set(s * 3.0, .3, 3.5); g.add(T);
-  }
-  g.add(plane(.95, .95, FU_TEX, 0, 2.05, 2.76));
-  R.plaque = plane(2.2, .55, plaqueTex(h.plaque || '幸福人家'), 0, 3.15, 2.63); g.add(R.plaque);
-  g.add(mesh(new THREE.BoxGeometry(2.6, .15, .6), '#9a7048', 0, .075, 3.5));
+  for (const s of [-1, 1]) { const cp = plane(.42, 1.9, coupletTex(cpl[s < 0 ? 0 : 1] || '迎春接福'), s * 1.62, 1.7, 2.64); g.add(cp); R.couplets.push(cp); }
+  R.plaque = plane(2.9, .78, plaqueTex(h.plaque || '幸福人家'), 0, 3.92, 4.34); g.add(R.plaque);
   R.decor = new THREE.Group(); g.add(R.decor);
   return { g, R };
 }
 function setHouseColliders(ownerId, cx, z, toW) {
   for (let i = colliders.length - 1; i >= 0; i--) if (colliders[i].ownerId === ownerId) colliders.splice(i, 1);
-  colliders.push({ x: cx, z, hx: 2.8, hz: 3.7, ownerId });
-  for (const s of [-1, 1]) { const t = toW(s * 3, 3.5); colliders.push({ x: t.x, z: t.z, hx: .45, hz: .45, ownerId }); }
+  colliders.push({ x: cx, z, hx: 2.7, hz: 3.7, ownerId });
+  for (const s of [-1, 1]) for (const [lx, lz, q] of [[3.42, 4.02, .22], [2.72, 3.5, .1]]) { const t = toW(s * lx, lz); colliders.push({ x: t.x, z: t.z, hx: q, hz: q, ownerId }); }
 }
 function placeHouse(h, side, z, kind) {
-  const { g, R } = makeHouse(h);
+  const { g, R } = makeHouse(h, Math.round((z + 10) / 6));
   const cx = side * 10, rot = side < 0 ? Math.PI / 2 : -Math.PI / 2;
   g.position.set(cx, 0, z); g.rotation.y = rot; scene.add(g);
   const toW = (lx, lz) => new THREE.Vector3(lx, 0, lz).applyAxisAngle(Y, rot).add(new THREE.Vector3(cx, 0, z));
@@ -972,67 +922,28 @@ function placeHouse(h, side, z, kind) {
   return zone;
 }
 function makeTemple() {
-  const g = new THREE.Group();
-  g.add(mesh(new THREE.BoxGeometry(13, .6, 9.5), '#b8875a', 0, .3, 0)); g.add(mesh(new THREE.BoxGeometry(11, .3, 1.4), '#9a7048', 0, .15, 5.4));
-  g.add(mesh(new THREE.BoxGeometry(11, 4, .4), '#8b1a1a', 0, 2.6, -3.8));
-  for (const s of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(.4, 4, 7.6), '#8b1a1a', s * 5.3, 2.6, 0));
-  for (const x of [-4.6, -2.3, 2.3, 4.6]) { g.add(mesh(new THREE.CylinderGeometry(.25, .28, 4, 16), '#c8102e', x, 2.6, 3.6)); g.add(mesh(new THREE.CylinderGeometry(.38, .38, .25, 16), '#e8b33b', x, .72, 3.6)); }
-  g.add(mesh(new THREE.BoxGeometry(14, .25, 10), '#e8b33b', 0, 4.6, 0)); g.add(mesh(roofGeo(14, 10.4, 2.4), '#a3121f', 0, 4.7, 0));
-  g.add(mesh(new THREE.BoxGeometry(8, 1.4, 5.5), '#8b1a1a', 0, 6.4, 0)); g.add(mesh(new THREE.BoxGeometry(9.4, .2, 7), '#e8b33b', 0, 7.1, 0)); g.add(mesh(roofGeo(9.6, 7.2, 1.8), '#a3121f', 0, 7.2, 0));
-  g.add(mesh(new THREE.BoxGeometry(10.2, .25, .25), '#e8b33b', 0, 9.0, 0)); g.add(mesh(new THREE.SphereGeometry(.38, 16, 12), B('#ffd36b'), 0, 9.4, 0, false));
-  for (const s of [-1, 1]) { const c = mesh(new THREE.TorusGeometry(.45, .13, 8, 16, Math.PI * 1.3), '#e8b33b', s * 5.1, 9.4, 0); c.rotation.y = Math.PI / 2; g.add(c); }
-  g.add(plane(3.2, .8, plaqueTex('福安宫'), 0, 4.15, 3.92));
-  g.add(mesh(new THREE.BoxGeometry(3.2, 1, 1.2), '#7a1f1f', 0, 1.1, -2.6));
-  const tube = new THREE.Group(); tube.position.set(.9, 1.6, -2.6); tube.add(mesh(new THREE.CylinderGeometry(.18, .18, .45, 12), '#c8102e'));
-  for (let i = 0; i < 6; i++) tube.add(mesh(new THREE.CylinderGeometry(.015, .015, .4, 4), '#d9a85a', (i % 3 - 1) * .06, .3, (i < 3 ? -1 : 1) * .05, false));
-  g.add(tube);
-  for (const s of [-1, 1]) { g.add(mesh(new THREE.CylinderGeometry(.06, .06, .5, 8), '#c8102e', s * 1.35, 1.85, -2.6)); g.add(mesh(new THREE.SphereGeometry(.06, 8, 6), B('#ffcc33'), s * 1.35, 2.15, -2.6, false)); }
-  g.add(plane(2, 2, FU_TEX, 0, 3, -3.55));
-  for (const s of [-1, 1]) { const L = lanternMesh(.42); L.position.set(s * 3.4, 3.7, 4.3); g.add(L); swingers.push(L); }
+  const g = model('temple'); g.add(plane(3.4, .85, plaqueTex('福安宫'), 0, 4.42, 3.84));
+  for (const [id, x, y, sc] of [['mazu', 0, 1.6, 2.5], ['tudigong', -3, 1.2, 2.2], ['caishen', 3, 1.2, 2.2]]) { const m = model('god_' + id); m.position.set(x, y, -2.75); m.scale.setScalar(sc); g.add(m); }
   return g;
 }
 const incensePot = new THREE.Group();
-function makeBurner() {
-  const g = new THREE.Group();
-  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; g.add(mesh(new THREE.CylinderGeometry(.08, .1, .5, 8), '#6b4a1a', Math.cos(a) * .45, .25, Math.sin(a) * .45)); }
-  g.add(mesh(new THREE.CylinderGeometry(.75, .55, .7, 20), '#8a6a2a', 0, .8, 0));
-  const rim = mesh(new THREE.TorusGeometry(.75, .07, 8, 24), '#c9a24a', 0, 1.15, 0); rim.rotation.x = Math.PI / 2; g.add(rim);
-  g.add(mesh(new THREE.CylinderGeometry(.68, .68, .05, 20), '#5a4a3a', 0, 1.12, 0));
-  incensePot.position.y = 1.12; g.add(incensePot);
-  return g;
-}
+function makeBurner() { const g = model('burner'); incensePot.position.y = 1.12; g.add(incensePot); return g; }
 function addIncense(n = 3) { for (let i = 0; i < n; i++) { const s = new THREE.Group(); s.position.set((Math.random() - .5) * .9, 0, (Math.random() - .5) * .9); s.rotation.z = (Math.random() - .5) * .2; s.add(mesh(new THREE.CylinderGeometry(.015, .015, .7, 5), '#a0522d', 0, .35, 0, false)); s.add(mesh(new THREE.SphereGeometry(.025, 6, 6), B('#ff5a1f'), 0, .7, 0, false)); incensePot.add(s); } }
-function makeLion() {
-  const g = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group();
-  body.add(mesh(new THREE.BoxGeometry(.9, .7, 1.6), '#e8b33b', 0, .75, -.5));
-  for (const y of [.62, .9]) body.add(mesh(new THREE.BoxGeometry(.93, .1, 1.62), '#c8102e', 0, y, -.5));
-  body.add(mesh(new THREE.SphereGeometry(.2, 10, 8), '#ffffff', 0, .95, -1.35));
-  for (const [x, z] of [[-.28, -.05], [.28, -.05], [-.28, -1.0], [.28, -1.0]]) { body.add(mesh(new THREE.CylinderGeometry(.09, .09, .45, 8), '#c8102e', x, .22, z)); body.add(mesh(new THREE.SphereGeometry(.1, 8, 6), '#ffffff', x, .03, z + .05)); }
+function makeLion(color = '#d3142c') {
+  const g = new THREE.Group(), tint = { main: color }, body = model('lion_body', tint), head = model('lion_head', tint), legs = [];
   head.position.set(0, 1.05, .45);
-  head.add(mesh(new THREE.BoxGeometry(1, .85, .8), '#c8102e')); head.add(mesh(new THREE.BoxGeometry(.92, .48, .1), '#e8b33b', 0, -.02, .41));
-  for (const s of [-1, 1]) {
-    head.add(mesh(new THREE.SphereGeometry(.15, 12, 10), B('#ffffff'), s * .24, .14, .44, false)); head.add(mesh(new THREE.SphereGeometry(.075, 10, 8), B('#111111'), s * .24, .14, .57, false));
-    head.add(mesh(new THREE.BoxGeometry(.32, .09, .1), '#ffffff', s * .24, .33, .43));
-    const ear = mesh(new THREE.ConeGeometry(.12, .3, 8), '#e8b33b', s * .5, .38, 0); ear.rotation.z = -s * .6; head.add(ear);
-  }
-  head.add(mesh(new THREE.ConeGeometry(.1, .38, 8), '#ffd36b', 0, .6, .1));
-  const mirror = mesh(new THREE.CylinderGeometry(.1, .1, .03, 12), B('#fff3c4'), 0, .36, .43, false); mirror.rotation.x = Math.PI / 2; head.add(mirror);
-  head.add(mesh(new THREE.BoxGeometry(.62, .16, .2), '#7a0010', 0, -.3, .38));
-  for (let i = -2; i <= 2; i++) head.add(mesh(new THREE.SphereGeometry(.07, 8, 6), '#ffffff', i * .13, -.46, .38));
-  g.add(body, head);
-  return { g, head, body, t: 0 };
+  for (const [x, z] of [[-.2, .02], [.2, .02], [-.18, -1.25], [.18, -1.25]]) { const l = model('lion_leg', tint); l.position.set(x, .45, z); legs.push(l); }
+  g.add(body, head, ...legs);
+  return { g, head, body, legs, t: 0 };
 }
 function makeTree() {
-  const g = new THREE.Group(), packets = [];
-  g.add(mesh(new THREE.CylinderGeometry(.3, .45, 3, 10), '#8a4b20', 0, 1.5, 0));
-  for (const [x, y, z, r] of [[0, 3.4, 0, 1.8], [-1.1, 2.9, .3, 1.2], [1.1, 2.9, -.2, 1.25], [0, 2.9, 1, 1.1]]) g.add(mesh(new THREE.SphereGeometry(r, 16, 12), '#2f7a3a', x, y, z));
+  const g = model('banyan'), packets = [];
   for (let i = 0; i < 14; i++) {
     const a = i / 14 * Math.PI * 2, r = 1.55 + (i % 3) * .2, y = 2.05 + (i % 4) * .18;
     const p = new THREE.Group(); p.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
     p.add(mesh(new THREE.CylinderGeometry(.01, .01, .3, 4), B('#e8b33b'), 0, .15, 0, false)); p.add(mesh(new THREE.BoxGeometry(.24, .32, .05), '#e0182f', 0, -.15, 0));
     p.rotation.y = -a; g.add(p); packets.push(p);
   }
-  g.add(plane(1.6, .5, SIGN('红包树'), 0, .9, 1.7)); g.add(mesh(new THREE.CylinderGeometry(.05, .05, .9, 6), '#6b3f24', 0, .45, 1.65));
   return { g, packets, t: 0 };
 }
 function makeNian() {
@@ -1054,13 +965,6 @@ function makeNian() {
   g.scale.setScalar(1.25);
   return { g, head, body };
 }
-function lanternString(z) {
-  for (const s of [-1, 1]) { colliders.push({ x: s * 4.6, z, hx: .2, hz: .2 }); scene.add(mesh(new THREE.CylinderGeometry(.08, .1, 5, 8), '#5a1a1a', s * 4.6, 2.5, z)); }
-  const pts = []; for (let i = 0; i <= 16; i++) { const x = -4.6 + i * 9.2 / 16; pts.push(new THREE.Vector3(x, 4.9 - .8 * (1 - (x / 4.6) ** 2), z)); }
-  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#3a0a10' })));
-  for (const x of [-3, -1.5, 0, 1.5, 3]) { const L = lanternMesh(.22); L.position.set(x, 4.9 - .8 * (1 - (x / 4.6) ** 2) - .35, z); scene.add(L); swingers.push(L); }
-}
-
 // ---- 全村玩家屋子与我的家：动态地皮、自定义外观与等级装饰 ----
 let homeZone, homeFireworks = false;
 const playerHouseZones = new Map(); // playerId -> zone
@@ -1090,6 +994,7 @@ function myHouseRecord() {
       couplet: (me.style && me.style.couplet) || me.couplet || ['迎春接福', '万事如意']
     },
     decor: activeMyDecor(),
+    room: { items: me.room.items, gods: me.room.gods, dishes: me.room.dishes },
     lv: houseLevel(),
     heat: Math.max(heat.total || 0, existing ? (existing.heat || 0) : 0),
     wishes: existing ? existing.wishes : myWishes.slice(-25),
@@ -1121,42 +1026,35 @@ function renderHouseExterior(zone, hData) {
   const plaqueStr = st.plaque || hData.plaque || ((hData.name || '村民') + '家');
   const cpl = st.couplet || hData.couplet || ['迎春接福', '万事如意'];
 
-  R.wallMesh.material = M(wallCol);
-  R.roof.material = M(roofCol);
-  R.doors.forEach(d => d.material = M(doorCol));
-  R.frame.material = M(has('dec_golddoor') ? '#b8860b' : '#3a0a10');
+  R.paint({ wall: wallCol, roof: roofCol, door: doorCol });
   R.plaque.material.map = plaqueTex(plaqueStr); R.plaque.material.needsUpdate = true;
   if (R.couplets[0]) { R.couplets[0].material.map = coupletTex(cpl[0] || '迎春接福'); R.couplets[0].material.needsUpdate = true; }
   if (R.couplets[1]) { R.couplets[1].material.map = coupletTex(cpl[1] || '万事如意'); R.couplets[1].material.needsUpdate = true; }
 
-  if (has('dec_lantern')) for (const s of [-1, 1]) {
-    grp.add(mesh(new THREE.CylinderGeometry(.07, .09, 3.2, 8), '#5a1a1a', s * 4.1, 1.75, 2.6));
-    grp.add(mesh(new THREE.BoxGeometry(.8, .08, .08), '#5a1a1a', s * 3.75, 3.3, 2.6));
-    const L = lanternMesh(.45); L.position.set(s * 3.45, 2.55, 2.6); grp.add(L); swingers.push(L);
-  }
-  if (has('dec_ingot')) { grp.add(mesh(new THREE.BoxGeometry(.9, .5, .7), '#c8102e', -2.0, .55, 4.05)); const ing = ingotMesh(1.4); ing.position.set(-2.0, .95, 4.05); grp.add(ing); }
-  if (has('dec_orange')) for (const s of [-1, 1]) { const t = orangeTree(1.5); t.position.set(s * 4.4, .0, 1.8); grp.add(t); }
+  const stand = (x, z, w = .9, h = .5) => grp.add(mesh(new THREE.BoxGeometry(w, h, w * .85), '#c8102e', x, h / 2, z)); // 都摆在骑楼前沿，不挡门、不碰到隔壁摊子
+  if (has('dec_lantern')) for (const s of [-1, 1]) { const L = lanternMesh(.42); L.position.set(s * 1.25, 2.75, 4.5); grp.add(L); swingers.push(L); }
+  if (has('dec_ingot')) { stand(-2.3, 4.75); const ing = ingotMesh(1.4); ing.position.set(-2.3, .5, 4.75); grp.add(ing); }
+  if (has('dec_orange')) for (const s of [-1, 1]) { const t = orangeTree(1.15); t.position.set(s * 3.15, 0, 4.75); grp.add(t); }
   if (has('dec_caishen')) {
-    grp.add(mesh(new THREE.BoxGeometry(.9, .6, .9), '#c8102e', 2.0, .6, 4.05));
+    stand(2.3, 4.75, .9, .4);
     const { rig } = buildChibi({ skin: '#ffe0c4', hair: 'short', hairColor: '#2b1d16', eyes: 'happy', mouth: 'smile', outfit: '#c8102e', acc: 'none' }, 'bigcaishen');
-    rig.scale.setScalar(1.15); rig.position.set(2.0, .9, 4.05); grp.add(rig);
+    rig.scale.setScalar(1.1); rig.position.set(2.3, .4, 4.75); grp.add(rig);
   }
-  if (has('dec_firework')) { grp.add(mesh(new THREE.BoxGeometry(.6, .5, .6), '#c8102e', 3.9, .55, 4.4)); for (const dx of [-.15, .15]) grp.add(mesh(new THREE.CylinderGeometry(.08, .08, .5, 8), '#ffd36b', 3.9 + dx, 1.0, 4.4)); }
+  if (has('dec_firework')) { stand(3.2, 5.6, .6, .5); for (const dx of [-.15, .15]) grp.add(mesh(new THREE.CylinderGeometry(.08, .08, .5, 8), '#ffd36b', 3.2 + dx, .7, 5.6)); }
   if (has('dec_sapling')) {
-    const t = new THREE.Group(); t.position.set(-4.6, 0, 4.9);
+    const t = new THREE.Group(); t.position.set(-3.2, 0, 5.7);
     t.add(mesh(new THREE.CylinderGeometry(.3, .25, .4, 10), '#8a4b20', 0, .2, 0)); t.add(mesh(new THREE.CylinderGeometry(.06, .08, .9, 6), '#6b3f24', 0, .8, 0));
     t.add(mesh(new THREE.SphereGeometry(.45, 12, 10), '#2f7a3a', 0, 1.35, 0));
     for (let i = 0; i < 4; i++) t.add(mesh(new THREE.BoxGeometry(.14, .2, .03), '#e0182f', Math.cos(i * 1.6) * .42, 1.15, Math.sin(i * 1.6) * .42));
     grp.add(t);
   }
   if (has('dec_goldlion')) {
-    const l = makeLion(); l.g.scale.setScalar(.75); l.g.position.set(4.7, .5, 5.6); l.g.traverse(o => { if (o.isMesh && o.material.color && o.material.type === 'MeshToonMaterial') o.material = M('#f5b700'); });
-    grp.add(mesh(new THREE.BoxGeometry(1.1, .5, 1.6), '#c8102e', 4.7, .25, 5.3)); grp.add(l.g);
+    const l = makeLion('#f5b700'); l.g.scale.setScalar(.75); l.g.position.set(2.3, .5, 6.3);
+    grp.add(mesh(new THREE.BoxGeometry(1.1, .5, 1.6), '#c8102e', 2.3, .25, 6.0)); grp.add(l.g);
   }
   // 门牌院号 + 家园等级牌
   const lotNo = (hData.lot ?? 0) + 1;
-  grp.add(mesh(new THREE.CylinderGeometry(.05, .05, 1.55, 6), '#6b3f24', -3.9, .78, 4.4));
-  grp.add(plane(1.85, .48, SIGN(`幸福巷${lotNo}号 · Lv.${lv}`, lv >= 4 ? '#8b6a00' : '#6b3f24'), -3.9, 1.5, 4.42));
+  grp.add(plane(1.85, .48, SIGN(`幸福巷${lotNo}号 · Lv.${lv}`, lv >= 4 ? '#8b6a00' : '#6b3f24'), 0, 3.2, 4.32));
   zone.title = zone.kind === 'home' ? `🏠 我的家（幸福巷 ${lotNo} 号）` : `🏡 ${plaqueStr}（幸福巷 ${lotNo} 号 · 🔥${hData.heat || 0}）`;
 }
 
@@ -1167,51 +1065,9 @@ function applyHomeDecor() {
   checkAch();
 }
 
-let maxZ = 34, builtLanternZ = -20, builtTreeZ = -37, roadMesh = null, roadTexRef = null, lion, tree;
-function makeVillageArch(z) {
-  const g = new THREE.Group(); g.position.set(0, 0, z);
-  for (const s of [-1, 1]) {
-    g.add(mesh(new THREE.CylinderGeometry(.24, .28, 5.4, 12), '#c8102e', s * 4.5, 2.7, 0));
-    g.add(mesh(new THREE.BoxGeometry(.7, .35, .7), '#9a7048', s * 4.5, .18, 0));
-    const L = lanternMesh(.34); L.position.set(s * 3.5, 4.1, 0); g.add(L); swingers.push(L);
-    colliders.push({ x: s * 4.5, z, hx: .3, hz: .3 });
-  }
-  g.add(mesh(new THREE.BoxGeometry(10.2, .35, .5), '#8b1a1a', 0, 5.1, 0));
-  g.add(mesh(roofGeo(10.8, 1.4, .9), '#a3121f', 0, 5.28, 0));
-  g.add(mesh(new THREE.BoxGeometry(11.0, .14, .14), '#e8b33b', 0, 6.18, 0));
-  const pFront = plane(3.4, .75, plaqueTex('幸福巷 · 村民新村'), 0, 4.95, .28); g.add(pFront);
-  const pBack = plane(3.4, .75, plaqueTex('幸福巷 · 村民新村'), 0, 4.95, -.28); pBack.rotation.y = Math.PI; g.add(pBack);
-  scene.add(g);
-}
-
-function ensureStreetLength(neededZ) {
-  const target = Math.max(maxZ, neededZ);
-  if (roadMesh && target > maxZ) {
-    maxZ = target;
-    const len = maxZ + 30;
-    roadTexRef.repeat.set(2, len / 4);
-    roadMesh.geometry.dispose();
-    roadMesh.geometry = new THREE.PlaneGeometry(8.4, len);
-    roadMesh.position.set(0, .01, (maxZ - 30) / 2 + 2);
-  } else if (!roadMesh) {
-    maxZ = target;
-  }
-  while (builtLanternZ + 9 <= maxZ - 4) {
-    builtLanternZ += 9;
-    if (builtLanternZ === 16 || builtLanternZ === 17 || builtLanternZ === 18) continue;
-    lanternString(builtLanternZ);
-    if (todayTheme()[3] === 'firework' || daysToEve() <= 2) lanternString(builtLanternZ + 4.5);
-  }
-  while (builtTreeZ + 7 <= maxZ) {
-    builtTreeZ += 7;
-    for (const s of [-1, 1]) {
-      const t = new THREE.Group(); t.position.set(s * (17 + (Math.abs(builtTreeZ) % 3)), 0, builtTreeZ);
-      t.add(mesh(new THREE.CylinderGeometry(.18, .25, 2, 8), '#6b3f24', 0, 1, 0));
-      t.add(mesh(new THREE.SphereGeometry(1.3, 12, 10), Math.floor(builtTreeZ / 7) % 2 ? '#ff9fbf' : '#ffb3c8', 0, 2.6, 0));
-      scene.add(t);
-    }
-  }
-}
+let maxZ = 0, lion, tree, street;
+function makeVillageArch(z) { const g = model('arch'); g.position.z = z; for (const s of [-1, 1]) colliders.push({ x: s * 4.5, z, hx: .35, hz: .35 }); scene.add(g); return g; }
+function ensureStreetLength(neededZ) { if (neededZ > maxZ) { maxZ = neededZ; street.setLength(maxZ); } }
 
 function upsertPlayerHouseZone(hData, silent = false) {
   if (!hData || !hData.id) return null;
@@ -1221,7 +1077,8 @@ function upsertPlayerHouseZone(hData, silent = false) {
   const side = (lot % 2 === 0) ? -1 : 1;
   const z = 20 + lot * 6;
   const cx = side * 10, rot = side < 0 ? Math.PI / 2 : -Math.PI / 2;
-  ensureStreetLength(z + 14);
+  const old = playerHouseZones.get(hData.id); if (old && old.lot !== lot && ![...playerHouseZones.values()].some(q => q !== old && q.lot === old.lot)) street.setTaken(old.lot, false);
+  street.setTaken(lot); ensureStreetLength(z + 14);
 
   const hObj = {
     id: hData.id,
@@ -1243,7 +1100,7 @@ function upsertPlayerHouseZone(hData, silent = false) {
   if (!zone) {
     zone = placeHouse(hObj, side, z, isMe ? 'home' : 'player_house');
     zone.lot = lot;
-    playerHouseZones.set(hData.id, zone);
+    playerHouseZones.set(hData.id, zone); outdoor.push(zone.house);
     if (isMe) homeZone = zone;
     else if (!silent) burst(new THREE.Vector3(cx, 3.2, z), ['#ffd36b', '#ff3b3b', '#ffffff'], 45, 3.5, .45, 1.2, -2);
   } else {
@@ -1282,16 +1139,13 @@ function syncStandInHosts() {
   }
 }
 
+const outdoor = []; // 街上的大件：进屋时整批藏起来，省力气
+let groundMesh = null; // 街上的地面：进屋先藏起来，不然会从地板缝里透出来
 function buildWorld() {
-  const ground = mesh(new THREE.PlaneGeometry(520, 520), '#d9b88c', 0, 0, 0); ground.rotation.x = -Math.PI / 2; ground.castShadow = false; scene.add(ground);
-  maxZ = 36;
-  const len = maxZ + 30;
-  roadTexRef = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#c9a57a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b08a60'; g.lineWidth = 4; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } for (let r = 0; r < 4; r++) for (let i = 0; i <= 4; i++) { const x = i * 64 + (r % 2) * 32; g.beginPath(); g.moveTo(x, r * 64); g.lineTo(x, r * 64 + 64); g.stroke(); } });
-  roadTexRef.wrapS = roadTexRef.wrapT = THREE.RepeatWrapping; roadTexRef.repeat.set(2, len / 4);
-  roadMesh = new THREE.Mesh(new THREE.PlaneGeometry(8.4, len), new THREE.MeshToonMaterial({ map: roadTexRef, gradientMap: grad })); roadMesh.rotation.x = -Math.PI / 2; roadMesh.position.set(0, .01, (maxZ - 30) / 2 + 2); roadMesh.receiveShadow = true; scene.add(roadMesh);
-  const plaza = new THREE.Mesh(new THREE.CircleGeometry(10, 40), new THREE.MeshToonMaterial({ map: roadTexRef, gradientMap: grad })); plaza.rotation.x = -Math.PI / 2; plaza.position.set(0, .012, -17); plaza.receiveShadow = true; scene.add(plaza);
-  makeVillageArch(17);
-  for (const n of NPCS) placeHouse(n, n.side, n.z, 'npc');
+  const ground = mesh(new THREE.PlaneGeometry(520, 520), '#4a3a3c', 0, 0, 0); ground.rotation.x = -Math.PI / 2; ground.castShadow = false; scene.add(ground); groundMesh = ground;
+  street = new Street({ scene, colliders, zones, randomAvatar, burst, onCall: d => amb.call(d), plaque: t => plane(2.9, .78, plaqueTex(t), 0, 0, 0), makeBub: () => { const b = document.createElement('div'); b.className = 'bub'; b.hidden = true; $('#labels').appendChild(b); return b; } });
+  outdoor.push(street.g, makeVillageArch(17));
+  for (const n of NPCS) outdoor.push(placeHouse(n, n.side, n.z, 'npc').house);
   if (me.lot === null) me.lot = 0;
   upsertPlayerHouseZone(myHouseRecord(), true);
   homeFireworks = decorOn('dec_firework');
@@ -1301,21 +1155,17 @@ function buildWorld() {
       upsertPlayerHouseZone({ id: f.id, lot: k + 1, name: f.n, avatar: f.a, style: { wall: '#f1d3a0', roof: '#8b1a1a', door: '#b3121f', plaque: f.n + '家', couplet: f.c || COUPLETS[0] }, decor: [], lv: 1, heat: 10 }, true);
     }
   });
-  const temple = makeTemple(); temple.position.set(0, 0, -31); scene.add(temple); addBox(0, -31, 6.5, 4.75);
+  const temple = makeTemple(); temple.position.set(0, 0, -31); scene.add(temple); addBox(0, -31, 6.5, 4.75); for (const s of [-1, 1]) addBox(s * 4.4, -23.6, .5, .5);
   const burner = makeBurner(); burner.position.set(0, 0, -23.4); scene.add(burner); addBox(0, -23.4, .8, .8);
   zones.push({ key: 'temple', kind: 'temple', pos: new THREE.Vector3(0, 0, -21.2), r: 2.8, title: '福安宫', obj: temple });
-  const stage = new THREE.Group(); stage.position.set(7.5, 0, -17.5); scene.add(stage);
-  stage.add(mesh(new THREE.BoxGeometry(5, .6, 4), '#c8102e', 0, .3, 0)); stage.add(mesh(new THREE.BoxGeometry(5.1, .1, 4.1), '#e8b33b', 0, .62, 0));
-  for (const s of [-1, 1]) stage.add(mesh(new THREE.CylinderGeometry(.08, .08, 3, 8), '#6b3f24', s * 1.6, 2, -1.9));
-  stage.add(plane(2.6, .8, SIGN('舞狮台'), 0, 3.1, -1.85));
-  stage.add(mesh(new THREE.CylinderGeometry(.45, .45, .6, 16), '#c8102e', -1.9, 1.0, 1.2)); stage.add(mesh(new THREE.CylinderGeometry(.46, .46, .04, 16), '#f3d9a4', -1.9, 1.31, 1.2));
+  const stage = model('stage'); stage.position.set(7.5, 0, -17.5); scene.add(stage);
   lion = makeLion(); lion.g.position.set(.3, .62, -.3); stage.add(lion.g);
   addBox(7.5, -17.5, 2.5, 2);
   zones.push({ key: 'lion', kind: 'lion', pos: new THREE.Vector3(7.5, 0, -13.6), r: 2.4, title: '舞狮台', obj: stage });
-  tree = makeTree(); tree.g.position.set(-7.5, 0, -17.5); scene.add(tree.g); addBox(-7.5, -17.5, .7, .7);
+  tree = makeTree(); tree.g.position.set(-7.5, 0, -17.5); scene.add(tree.g); addBox(-7.5, -17.5, .95, .95);
   zones.push({ key: 'tree', kind: 'tree', pos: new THREE.Vector3(-7.5, 0, -14.4), r: 2.4, title: '红包树', obj: tree.g });
-  for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, r = 95 + (i % 3) * 14; scene.add(mesh(new THREE.ConeGeometry(14 + (i % 4) * 4, 18 + (i % 5) * 5, 6), i % 2 ? '#b8607a' : '#9a5070', Math.cos(a) * r, 8, Math.sin(a) * r, false)); }
-  ensureStreetLength(maxZ);
+  outdoor.push(temple, burner, stage, tree.g);
+  ensureStreetLength(44);
 }
 buildWorld();
 const zoneBy = key => zones.find(q => q.key === key);
@@ -1326,20 +1176,39 @@ function burst(pos, colors, n = 70, speed = 6, size = .5, life = 1.6, gravity = 
   const geo = new THREE.BufferGeometry(), p = new Float32Array(n * 3), c = new Float32Array(n * 3), v = [], col = new THREE.Color();
   for (let i = 0; i < n; i++) { p.set([pos.x, pos.y, pos.z], i * 3); v.push(new THREE.Vector3().randomDirection().multiplyScalar(speed * (.6 + Math.random() * .4))); col.set(rand(colors)); c.set([col.r, col.g, col.b], i * 3); }
   geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size, map: DOT_TEX, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size, map: DOT_TEX, vertexColors: true, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
   scene.add(pts); bursts.push({ pts, v, age: 0, life, gravity });
 }
 function updateBursts(dt) {
   for (let i = bursts.length - 1; i >= 0; i--) {
     const b = bursts[i]; b.age += dt; const a = b.pts.geometry.attributes.position;
     for (let j = 0; j < b.v.length; j++) { b.v[j].y += b.gravity * dt; b.v[j].multiplyScalar(.985); a.array[j * 3] += b.v[j].x * dt; a.array[j * 3 + 1] += b.v[j].y * dt; a.array[j * 3 + 2] += b.v[j].z * dt; }
-    a.needsUpdate = true; b.pts.material.opacity = Math.max(0, 1 - b.age / b.life);
+    if (b.to) { const k = 1 - Math.exp(-b.age * 3.5), f = Math.max(0, b.age - 2.2); b.to.forEach((q, j) => { a.array[j * 3] = b.at.x + q[0] * k; a.array[j * 3 + 1] = b.at.y + q[1] * k - f * f * (.8 + (j % 7) * .25); a.array[j * 3 + 2] = b.at.z + q[2] * k; }); } // 写字的烟花：炸开后停住，再慢慢落下
+    a.needsUpdate = true; b.pts.material.opacity = Math.min(1, Math.max(0, (1 - b.age / b.life) * (b.to ? 3 : 1)));
     if (b.age >= b.life) { scene.remove(b.pts); b.pts.geometry.dispose(); b.pts.material.dispose(); bursts.splice(i, 1); }
   }
 }
 const FW = [['#ff3b3b', '#ffd36b'], ['#ff8fb1', '#ffffff'], ['#ffd36b', '#ff9a1a'], ['#7fd1ff', '#ffffff'], ['#b98cff', '#ffd36b']];
-const skyFirework = () => burst(new THREE.Vector3((Math.random() - .5) * 50, 20 + Math.random() * 8, -45 + Math.random() * 30), rand(FW), 90, 7, .8, 1.8, -2.5);
+function skyFirework() { // 按镜头的仰角来放，保证在屋顶上方、画面里看得到；靠近庙时放在庙的两边
+  const z = Math.min(-44, player.pos.z - 48) - Math.random() * 10, d = player.pos.z + 7 - z, near = player.pos.z < 8;
+  const x = near ? (Math.random() < .5 ? -1 : 1) * (15 + Math.random() * 16) : (Math.random() - .5) * 26;
+  burst(new THREE.Vector3(x, 3 + d * (.17 + Math.random() * .08), z), rand(FW), 170, d * .17, d * .022, 2.3, -2);
+}
 let fwTimer = 1;
+// 夜空里写字：把字变成一颗颗火花
+const glyphPts = {};
+function glyphOf(ch) {
+  if (glyphPts[ch]) return glyphPts[ch]; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.font = '700 58px "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 32, 35);
+  const d = g.getImageData(0, 0, 64, 64).data, l = []; for (let y = 0; y < 64; y += 2) for (let x = 0; x < 64; x += 2) if (d[(y * 64 + x) * 4 + 3] > 90) l.push([(x - 32) / 32, (32 - y) / 32]); return glyphPts[ch] = l;
+}
+// 圆桌看的大烟花：放在你镜头正前方
+function feastSky(ch) {
+  if (room) return; const f = [-Math.sin(yaw), -Math.cos(yaw)], r = [Math.cos(yaw), -Math.sin(yaw)], narrow = camera.aspect < 1, D = 50, s = ch ? 0 : (Math.random() - .5) * (narrow ? 22 : 56);
+  const pos = new THREE.Vector3(camera.position.x + f[0] * D + r[0] * s, camera.position.y + D * (ch ? .31 : .2 + Math.random() * .22), camera.position.z + f[1] * D + r[1] * s);
+  if (!ch) { burst(pos, rand(FW), 170, 9, 1.1, 2.2, -2); tone(90, .1, .35, 'sine'); return; }
+  const l = glyphOf(ch), k = narrow ? 5.2 : 8.5; burst(pos, ['#ffd36b', '#ffe9a8', '#ffb84a'], l.length, 0, narrow ? .75 : 1.05, 3.6, 0);
+  const b = bursts[bursts.length - 1]; b.at = pos; b.to = l.map(([x, y]) => [r[0] * x * k, y * k, r[1] * x * k]); burst(pos, ['#ff5a3a', '#ffd36b'], 90, 13, .8, 1.6, -2); bang(3);
+}
 const SMOKE_N = 60, smokeGeo = new THREE.BufferGeometry(), smokeP = new Float32Array(SMOKE_N * 3), smokeLife = new Float32Array(SMOKE_N);
 for (let i = 0; i < SMOKE_N; i++) { smokeLife[i] = Math.random() * 3; smokeP.set([0, 1.2 + smokeLife[i], -23.4], i * 3); }
 smokeGeo.setAttribute('position', new THREE.BufferAttribute(smokeP, 3));
@@ -1356,8 +1225,17 @@ function updateTweens(dt) { for (let i = tweens.length - 1; i >= 0; i--) { const
 
 // ===================== 角色 =====================
 const player = new Chara(me.avatar, me.name, 'me', inv.suit);
+// 庙前大圆桌（内容和玩法在 js/feast.js）
+const feast = new Feast({
+  street, zones, player, burst, thumb, esc, toast, mark, sky: feastSky, standUp, remotes: () => [...remoteMap.values()], meId: () => me.id, inRoom: () => !!room, refresh: () => renderActs(),
+  net: ev => { if (net) net.sendEvent({ ...ev, fromId: me.id, from: me.name }); },
+  reward: (key, n, max, after = 0) => { daily[key] = (daily[key] || 0) + 1; const v = daily[key] <= max ? n : after; if (v) addFu(v); saveAll(); },
+  sfx: { ding, gong, drum: () => drum(16), pop: () => tone(880, .1, .12), clink: () => { tone(2100, .12, .5); tone(2700, .08, .6); }, tap: h => tone(420 + h * 70, .12, .12) },
+  cam: { enter(v, near) { this.old = { pitch, dist }; yaw += angDiff(yaw, v); pitch = .46; dist = (camera.aspect < 1 ? 7.2 : 5.8) * near; camYawTarget = null; camFocus = null; }, leave() { if (this.old) ({ pitch, dist } = this.old); this.old = null; } },
+  ui: { bar: $('#feastBar'), text: $('#feastText'), fill: $('#feastFill'), tap: $('#feastTap'), modal: $('#feastModal'), title: $('#feastTitle'), body: $('#feastBody'), buzz }
+});
 const walkers = WALKER_NAMES.map(n => { const c = new Chara(randomAvatar(), n); c.root.position.set((Math.random() - .5) * 5, 0, -8 + Math.random() * (maxZ - 4)); c.goal = null; c.wait = Math.random() * 2; c.saidAt = -99; return c; });
-let yaw = 0, pitch = .32, dist = 7.5;
+let yaw = 0, pitch = .2, dist = 7.5;
 (function spawn() {
   const z = spawnAt && zoneBy(spawnAt);
   if (z) { player.root.position.set(z.pos.x * .6, 0, z.pos.z); player.faceTo(z.pos.x * 2, z.pos.z); player.root.rotation.y = player.targetYaw; yaw = player.root.rotation.y + Math.PI; setTimeout(() => { z.host.play('wave', 1.6); z.host.say(`${me.name}来啦！快进来！`); }, 1500); }
@@ -1373,13 +1251,14 @@ joyEl.addEventListener('pointerdown', e => { jid = e.pointerId; joyEl.setPointer
 joyEl.addEventListener('pointermove', e => { if (e.pointerId === jid) joyMove(e); });
 const joyEnd = e => { if (e.pointerId !== jid) return; jid = null; joy.x = joy.y = 0; knob.style.transform = ''; };
 joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; keys[e.code] = true; if ((e.code === 'Space' || e.code === 'KeyE') && curZone) { e.preventDefault(); const a = actsFor(curZone)[0]; a && runAct(a[2], a[3]); } });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; keys[e.code] = true; if ((e.code === 'Space' || e.code === 'KeyE') && curZone) { e.preventDefault(); if (feast.seat && feast.shows.has(feast.seat.t)) { if (!e.repeat) feast.tap(); return; } const a = actsFor(curZone)[0]; a && runAct(a[2], a[3]); } });
 addEventListener('keyup', e => { keys[e.code] = false; });
 let drag = null;
 const closePops = () => { $('#emotes').hidden = true; $('#moreMenu').hidden = true; };
-canvas.addEventListener('pointerdown', e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }; canvas.setPointerCapture(e.pointerId); audio(); closePops(); });
-canvas.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.moved && Math.hypot(dx, dy) > 8) drag.moved = true; if (drag.moved) { camYawTarget = null; yaw -= dx * .006; pitch = clamp(pitch + dy * .004, .12, 1.0); drag.x = e.clientX; drag.y = e.clientY; } });
-canvas.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id && !drag.moved) tapWalk(e); drag = null; });
+canvas.addEventListener('pointerdown', e => { if (fe) { canvas.setPointerCapture(e.pointerId); return feDown(e); } drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }; canvas.setPointerCapture(e.pointerId); audio(); closePops(); });
+canvas.addEventListener('pointermove', e => { if (fe) return feMove(e); if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.moved && Math.hypot(dx, dy) > 8) drag.moved = true; if (drag.moved) { camYawTarget = null; yaw -= dx * .006; pitch = clamp(pitch + dy * .004, .12, 1.0); drag.x = e.clientX; drag.y = e.clientY; } });
+canvas.addEventListener('pointerup', e => { if (fe) return feUp(); if (drag && e.pointerId === drag.id && !drag.moved) { if (feast.seat && feast.shows.has(feast.seat.t)) feast.tap(); else tapWalk(e); } drag = null; });
+canvas.addEventListener('pointercancel', () => { if (fe) feUp(); drag = null; });
 canvas.addEventListener('wheel', e => { dist = clamp(dist + e.deltaY * .01, 4, 13); }, { passive: true });
 const ray = new THREE.Raycaster(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 let path = null, autoRun = false;
@@ -1416,13 +1295,14 @@ function goTo(zone) {
   path.push({ x: t.x, z: t.z }); autoRun = true; audio();
 }
 const blocked = (x, z) => {
-  if (room) { const b = room.bounds; if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) return true; for (const c of room.colliders) if (Math.abs(x - c.x) < c.hx + .3 && Math.abs(z - c.z) < c.hz + .3) return true; return false; }
-  if (x < -15.5 || x > 15.5 || z < -36 || z > maxZ + 2) return true; for (const c of colliders) if (Math.abs(x - c.x) < c.hx + .35 && Math.abs(z - c.z) < c.hz + .35) return true; return false; };
+  if (room) return roomBlocked(room, x, z);
+  if (x < -15.5 || x > 15.5 || z < -36 || z > maxZ + 2 || (x > 7 && z > -13.9) || (x < -7 && z > -8)) return true; for (const c of colliders) if (Math.abs(x - c.x) < c.hx + .35 && Math.abs(z - c.z) < c.hz + .35) return true; return false; };
 function movePlayer(dt) {
   let ix = joy.x, iy = joy.y;
   if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1; if (keys.KeyW || keys.ArrowUp) iy -= 1; if (keys.KeyS || keys.ArrowDown) iy += 1;
   const il = Math.hypot(ix, iy); let vx = 0, vz = 0;
-  if (editing || photoMode) { player.speed = 0; return; }
+  if (editing || photoMode || fe || mj) { player.speed = 0; return; }
+  if (player.pose) { if (il > .08 || (path && path.length)) standUp(); else { player.speed = 0; return; } }
   if (il > .08) {
     path = null; camYawTarget = null;
     const s = Math.min(1, il), nx = ix / il, ny = iy / il, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
@@ -1463,26 +1343,35 @@ function faceEachOther(z) {
 }
 function actsFor(z) {
   const tell = z.h && z.h.friend && myVisits[z.h.id] && myVisits[z.h.id].acts.length ? [['💌', '拜访卡', () => openVisitCard(z.h)]] : [];
-  if (z.kind === 'player_house') return [['🚪', '进屋', () => enterHouse(z)], ['🔥', '捧场', () => boostPlayerHouseHeat(z.key, z.h.name)], ['✍️', '留祝福', () => openPlayerWish(z.key, z.h.name)], ['🧧', '塞红包', () => openPlayerHb(z.key, z.h.name)], ['🧨', '鞭炮', () => doCracker(z)]];
-  if (z.kind === 'remote_player') return [['🙏', '向TA拜年', () => greetRemotePlayer(z.rp)], ['🧧', '发红包', () => openPlayerHb(z.rp.data.id, z.rp.data.name, true)], ['🍊', '送橘子', () => orangeRemotePlayer(z.rp)], ['🏠', '去TA家', () => { const hz = zoneBy(z.rp.data.id); if (hz) goTo(hz); else toast('正在定位 TA 的新居'); }]];
-  if (z.kind === 'npc' || z.kind === 'friend') return [...tell, ['🚪', '进门', () => enterHouse(z)], ['🙏', '拜年', () => doBai(z)], ['🧨', '鞭炮', () => doCracker(z)], ['🍊', '送橘子', () => doOrange(z)]].slice(0, 5);
+  if (z.kind === 'stall') return [['👀', '看看', () => { const d = STALLS[z.stall.k]; player.faceTo(z.stall.x, z.stall.z); street.say(z.stall.v, d.tip, 5200); amb.call(1); }, 1]];
+  if (z.kind === 'feast') return feast.acts(z.t);
+  if (z.house && fires.has(z.key)) return [['🪣', '泼水救火', () => splash(z), .32]];
+  const talk = ['💬', '问话', () => openTalk(z)], canTalk = z.host && !z.host.hiddenByState;
+  if (z.kind === 'player_house') return [['🚪', '进屋', () => enterHouse(z)], ...(canTalk ? [talk] : []), ['🔥', '捧场', () => boostPlayerHouseHeat(z.key, z.h.name)], ['✍️', '留祝福', () => openPlayerWish(z.key, z.h.name)], ['🧧', '塞红包', () => openPlayerHb(z.key, z.h.name)], ['🧨', '鞭炮', () => doCracker(z)]];
+  if (z.kind === 'remote_player') return [['🙏', '向TA拜年', () => greetRemotePlayer(z.rp)], ['💬', '问话', () => askFriend(z.rp)], ...(room ? [['🍵', '敬茶', () => teaFriend(z.rp)]] : []), ['🧧', '发红包', () => openPlayerHb(z.rp.data.id, z.rp.data.name, true)], ['🍊', '送橘子', () => orangeRemotePlayer(z.rp)], ['🏠', '去TA家', () => { const hz = zoneBy(z.rp.data.id); if (hz) goTo(hz); else toast('正在定位 TA 的新居'); }]];
+  if (z.kind === 'npc' || z.kind === 'friend') return [...tell, ['🚪', '进门', () => enterHouse(z)], ['🙏', '拜年', () => doBai(z)], ['🧨', '鞭炮', () => doCracker(z)], talk, ['🍊', '送橘子', () => doOrange(z)]].slice(0, 6);
   if (z.kind === 'home') {
     const unclaim = countUnclaimedMailbox();
-    return [...(unclaim ? [['🧧', `收红包(${unclaim})`, claimMailboxPackets]] : []), ['🚪', '进门', () => enterHouse(z)], ['🎨', '装扮家', openHouseStyle], ['🛍', '商店', openShop], ['📤', '叫朋友', openInvite]].slice(0, 5);
+    return [...(unclaim ? [['🧧', `收红包(${unclaim})`, claimMailboxPackets]] : []), ['🚪', '进门', () => enterHouse(z)], ['🧨', '鞭炮', () => doCracker(z)], ['🎨', '装扮家', openHouseStyle], ['🛍', '商店', () => openShop()], ['📤', '叫朋友', openInvite]].slice(0, 5);
   }
   // 屋里
-  if (z.kind === 'exit') return [['🚪', '出门', () => exitRoom()]];
-  if (z.kind === 'host') return [...tell, ['🙏', '拜年', () => doBai(z)], ['🍵', '敬茶', () => doTea(z)], ['🍊', '送橘子', () => doOrange(z)], ['💬', '祝福', () => z.h.playerHouse ? openPlayerWish(z.key, z.h.name) : openMsg(z)]];
-  if (z.kind === 'table') return [['🍬', '吃糖', () => eatCandy(z)], ['🍰', '吃年糕', () => eatNiangao(z)]];
+  if (z.kind === 'exit') return [['🚪', '出门', () => exitRoom()], ...(canDecorate() ? [['🪑', '摆家具', openFurn]] : [])];
+  if (z.kind === 'host') return [...tell, ['🙏', '拜年', () => doBai(z)], ['🍵', '敬茶', () => doTea(z)], talk, ['🍊', '送橘子', () => doOrange(z)], ['💬', '祝福', () => z.h.playerHouse ? openPlayerWish(z.key, z.h.name) : openMsg(z)]];
+  if (z.kind === 'table') return [['🍬', '吃糖', () => eatCandy(z)], ['🍰', '吃年糕', () => eatNiangao(z)], ...(room.data.dishes.length ? [['🥢', '吃年菜', () => eatDish(z)]] : []), ...(room.data.dishes.some(d => d[0] === 'yusheng') ? [['🥗', '捞生', () => louSang(z), 4.5]] : [])];
+  if (z.kind === 'stove') return [['🍳', '弄年菜', () => openCook(z)]];
+  if (z.kind === 'mahjong') return [['🀄', '打麻将', () => openMahjong(z)]];
+  if (z.kind === 'drum') return [['🥁', '敲大鼓', () => hitDrum(z)]];
+  if (z.kind === 'seat') return player.pose ? [['🧍', '起来', () => { standUp(); renderActs(); }, .3], ...(room.tv ? [['📺', '看春晚', watchTV]] : [])] : [['🪑', '坐一下', () => { sitDown(z); renderActs(); }, .3]];
+  if (z.kind === 'altar') return [...(room.data.gods.length ? [['🪔', '上香祈福', () => prayHome(z), 3.4]] : []), ...(z.own ? [['⛩', room.data.gods.length ? '加神/换神' : '请神', openGods]] : [])];
   if (z.kind === 'tv') return [['📺', '看春晚', watchTV]];
-  if (z.kind === 'family') return z.kid ? [['🙏', '拜年', () => doFamily(z)], ['🧧', '给红包', () => giveKid(z)]] : [['🙏', '拜年', () => doFamily(z)], ['🍵', '敬茶', () => doTea(z)]];
+  if (z.kind === 'family') return z.kid ? [['🙏', '拜年', () => doFamily(z)], ['🧧', '给红包', () => giveKid(z)]] : [['🙏', '拜年', () => doFamily(z)], ['🍵', '敬茶', () => doTea(z)], talk];
   if (z.kind === 'wall') {
     const unclaim = countUnclaimedMailbox();
-    return [...(unclaim ? [['🧧', `拆红包(${unclaim})`, claimMailboxPackets]] : []), ['📜', '祝福墙', () => openWall(me.id)], ['🎨', '装扮家', openHouseStyle], ['🏠', '我的家', openHome], ['👗', '换造型', openEditor]].slice(0, 5);
+    return [...(unclaim ? [['🧧', `拆红包(${unclaim})`, claimMailboxPackets]] : []), ['📜', '祝福墙', () => openWall(me.id)], ['🎨', '装扮家', openHouseStyle], ['🪑', '摆家具', openFurn], ['🏠', '我的家', openHome]].slice(0, 5);
   }
   if (z.kind === 'guest_wall') return [['✍️', '写祝福', () => openPlayerWish(z.ownerId, z.ownerName)], ['🧧', '塞红包', () => openPlayerHb(z.ownerId, z.ownerName)], ['🔥', '捧场', () => boostPlayerHouseHeat(z.ownerId, z.ownerName)], ['📜', '看祝福墙', () => openWall(z.ownerId)]];
-  if (z.kind === 'temple') return [['🙏', '参拜', doPray], ['🌙', '擲筊', doJiao], ['🎋', '求签', openQian], ['🪔', '上香', doIncense]];
-  if (z.kind === 'lion') return [['🦁', '舞狮', lionDance]];
+  if (z.kind === 'temple') return [['🙏', '参拜', doPray], ['🌙', '擲筊', doJiao], ['🎋', '求签', openQian], ['🪔', '上香', doIncense], ['⛩', '请神回家', openGods]];
+  if (z.kind === 'lion') return [...(lionWalks.has(me.id) ? [] : [['🦁', '舞狮', lionDance]]), ['🥁', lionWalks.has(me.id) ? '收狮' : '带狮上街', leadLion]];
   if (z.kind === 'tree') return [['🧧', '摇树', shakeTree]];
   if (z.kind === 'caishen') return [['🙏', '拜财神', doCaishen]];
   if (z.kind === 'nian') return [['🧨', '鞭炮', () => hitNian(16, 'bang'), .35], ['🥁', '敲锣', () => hitNian(11, 'gong'), .3], ['🧧', '红包', () => hitNian(9, 'hb'), .25]];
@@ -1511,6 +1400,7 @@ function updateZones() {
     if (rp.where === myWhere() && rp.zone) activeZones.push(rp.zone);
   }
   for (const z of activeZones) { const d = Math.hypot(player.pos.x - z.pos.x, player.pos.z - z.pos.z); if (d < z.r && d < bd) { bd = d; best = z; } }
+  if (feast.seat) best = feast.zoneList[feast.seat.t]; // 坐着的时候只管这一桌
   if (best !== curZone) {
     curZone = best; renderActs();
     if (best) onArrive(best);
@@ -1592,7 +1482,7 @@ function doCracker(z) {
     for (let i = 0; i < 4; i++) setTimeout(() => burst(mid.clone().add(new THREE.Vector3(Math.random() - .5, .3, Math.random() - .5)), ['#ff3b3b', '#ffd36b', '#ffffff'], 40, 3, .35, .7, -4), i * 120);
     if (z.host && !z.host.hiddenByState) { z.host.play('jump', 1); z.host.say(rand(['哇！吓我一跳，哈哈！', '好响！今年一定旺！', '小心点，别炸到我的桔子树！'])); }
     addFu(Math.round(2 * pfx('party')));
-    recordVisit(z.h, '放鞭炮'); mark('cracker');
+    recordVisit(z.h, '放鞭炮'); mark('cracker'); countCracker(z);
   }, 950);
 }
 function doPray() { player.faceTo(0, -31); sideView(0, -31); player.play('bow3', 3); player.say('新年平安，万事如意！', 3000); [0, 1000, 2000].forEach(d => setTimeout(ding, d)); addFu(3 * boost('pray')); }
@@ -1620,6 +1510,7 @@ function doJiao() {
 }
 function lionDance() {
   if (lion.t > 0) return;
+  if (lionWalks.size) return toast('狮子正在大街上巡游，等它回来');
   lion.t = 4.4; drum(18); buzz([20, 200, 20, 200, 20]); player.faceTo(7.5, -17.5); behindView(7.5, -17.5); player.say('好厉害！');
   [300, 1500, 2700, 3900].forEach(d => setTimeout(() => burst(new THREE.Vector3(7.5 + (Math.random() - .5) * 4, 5 + Math.random() * 2, -17.5), rand(FW), 60, 4, .45, 1.3), d));
   setTimeout(() => { const n = Math.round(5 * boost('lion') * pfx('party')); addFu(n); toast(`看舞狮，福气 +${n}`); daily.lion++; stats.lion++; addHeat(3); mark('lion'); saveAll(); checkAch(); }, 4400);
@@ -1677,7 +1568,7 @@ function renderEmotes() {
 // ===================== 弹窗通用 =====================
 const modalClose = {};
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => {
-  if ((e.target === m && !['qModal', 'editorModal', 'welcomeModal', 'phoneModal'].includes(m.id)) || e.target.hasAttribute('data-close')) { m.hidden = true; const f = modalClose[m.id]; modalClose[m.id] = null; f && f(); }
+  if ((e.target === m && !['qModal', 'editorModal', 'welcomeModal', 'phoneModal', 'mjModal'].includes(m.id)) || e.target.hasAttribute('data-close')) { m.hidden = true; const f = modalClose[m.id]; modalClose[m.id] = null; f && f(); }
 }));
 let hbOpened = false;
 function openHB(name, fixed, onDone) {
@@ -1855,6 +1746,7 @@ function renderHome() {
   $('#decorGrid').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(b.dataset.buy));
 }
 $('#homeStyleBtn').onclick = () => { $('#homeModal').hidden = true; openHouseStyle(); };
+$('#homeFurn').onclick = () => { $('#homeModal').hidden = true; openFurn(); };
 $('#homeShop').onclick = () => { $('#homeModal').hidden = true; openShop('家园'); };
 $('#homeInvite').onclick = () => { $('#homeModal').hidden = true; openInvite(); };
 function addVisitor(name, kind, line, text, extra = {}) { daily.visitors = daily.visitors || []; daily.visitors.push({ name, kind, line, text: !!text, ...extra }); saveAll(); }
@@ -1864,11 +1756,11 @@ function addVisitor(name, kind, line, text, extra = {}) { daily.visitors = daily
 const ROOM_O = new THREE.Vector3(200, 0, 0);
 let room = null, outsideCam = null;
 const FAMILY = {
-  waipo: ['外公', { skin: '#f6c9a0', hair: 'cap', hairColor: '#d8d8d8', eyes: 'happy', mouth: 'smile', outfit: '#1f5a4a', acc: 'none' }, ['乖孙，外公教你下象棋！', '多吃点，太瘦了！', '外公年轻时候可是村里第一帅！']],
+  waipo: ['外公', { skin: '#f6c9a0', hair: 'cap', hairColor: '#d8d8d8', eyes: 'happy', mouth: 'smile', outfit: '#1f5a4a', acc: 'scarf' }, ['乖孙，外公教你下象棋！', '多吃点，太瘦了！', '外公年轻时候可是村里第一帅！']],
   ergu: ['表哥', { skin: '#ffe0c4', hair: 'short', hairColor: '#2b1d16', eyes: 'dot', mouth: 'open', outfit: '#2f5fb3', acc: 'shades' }, ['我今年升职了，哈哈', '你也要加油啊！', '等下一起打游戏？']],
-  aming: ['阿明妈妈', { skin: '#e0a878', hair: 'buns', hairColor: '#2b1d16', eyes: 'happy', mouth: 'smile', outfit: '#e86a92', acc: 'flower' }, ['咖喱还很多，吃了才走！', '阿明说你很照顾他', '新年快乐，读书顺利！']],
-  boss: ['老板娘', { skin: '#ffe0c4', hair: 'long', hairColor: '#6b3f24', eyes: 'big', mouth: 'smile', outfit: '#c8102e', acc: 'none' }, ['我家老板就爱讲开工的事，别理他', '来，吃颗糖', '今年辛苦你了！']],
-  dabo: ['小表弟', { skin: '#ffe0c4', hair: 'short', hairColor: '#2b1d16', eyes: 'big', mouth: 'open', outfit: '#e8b33b', acc: 'none' }, ['新年快乐！红包呢红包呢？', '我考了一百分！', '陪我玩捉迷藏！'], true]
+  aming: ['阿明妈妈', { skin: '#e0a878', hair: 'buns', hairColor: '#2b1d16', eyes: 'happy', mouth: 'smile', cloth: 'qipao', outfit: '#1f7a6d', acc: 'flower' }, ['咖喱还很多，吃了才走！', '阿明说你很照顾他', '新年快乐，读书顺利！']],
+  boss: ['老板娘', { skin: '#ffe0c4', hair: 'long', hairColor: '#6b3f24', eyes: 'big', mouth: 'smile', cloth: 'qipao', outfit: '#c8102e', acc: 'none' }, ['我家老板就爱讲开工的事，别理他', '来，吃颗糖', '今年辛苦你了！']],
+  dabo: ['小表弟', { skin: '#ffe0c4', hair: 'short', hairColor: '#2b1d16', eyes: 'big', mouth: 'open', cloth: 'vest', outfit: '#e8b33b', acc: 'none' }, ['新年快乐！红包呢红包呢？', '我考了一百分！', '陪我玩捉迷藏！'], true]
 };
 const CANDY = [['瓜子', '今年嘴甜，人缘超好'], ['花生', '好事一件接一件'], ['糖莲子', '学业连连进步'], ['糖冬瓜', '身体健康，节节高'], ['巧克力金币', '财运滚滚来'], ['冬瓜糖', '甜甜蜜蜜过一年']];
 const SHOWS = ['相声《我的 FYP》', '小品《二姑又来了》', '歌舞《恭喜恭喜》', '魔术《红包不见了》', '零点倒数特别节目', '杂技《叠罗汉拜年》'];
@@ -1888,110 +1780,133 @@ function wishTex(ownerId = me.id, ownerName = '') {
     g.textAlign = 'left'; list.forEach((m, i) => { g.fillStyle = '#ffd36b'; g.font = `bold 24px ${FONT}`; g.fillText(m.from, 26, 110 + i * 54); g.fillStyle = '#fff'; g.font = `22px ${FONT}`; g.fillText(m.text.slice(0, 13), 26, 136 + i * 54); });
   });
 }
+const roomLight = new THREE.PointLight(0xffb877, 0, 20, 1.3); roomLight.position.set(ROOM_O.x, 3.4, ROOM_O.z + .8); scene.add(roomLight); // 一直留在场景里，进屋才调亮，这样材质不用重新编译
+const npcRooms = {}; // 亲戚家客厅的状态（你在他们家煮的菜也会留在桌上，直到刷新）
+function roomDataOf(z) {
+  if (z.kind === 'home') return me.room;
+  if (z.kind === 'player_house') { const rec = getHouseRecord(z.key); return cleanRoom(rec && rec.room); }
+  const n = NPC_ROOMS[z.key] || {};
+  return npcRooms[z.key] || (npcRooms[z.key] = { items: null, extra: n.extra || [], gods: [...(n.gods || [])], dishes: (n.dishes || []).map(d => [...d]) });
+}
+// 真正要摆的家具 = 自己摆的（或默认）+ 春节事件得到、又没收起来的纪念家具
+function itemsOf(data, hasDec) {
+  const list = (data.items || [...DEFAULT_ITEMS, ...(data.extra || [])]).filter(([t]) => !FURN[t].decor || hasDec(t)).map(i => [...i]);
+  for (const [t, f] of Object.entries(FURN)) if (f.decor && hasDec(t) && !list.some(i => i[0] === t)) list.push([t, ...f.at]);
+  return list;
+}
+const footprint = ([t, , , q]) => q % 2 ? [FURN[t].hz, FURN[t].hx] : [FURN[t].hx, FURN[t].hz];
+// 这件家具放这里行不行：不出墙、不堵门、不叠在别的家具上
+function furnFits(items, i) {
+  const it = items[i], f = FURN[it[0]], [hx, hz] = footprint(it), x = it[1], z = it[2];
+  if (Math.abs(x) + hx > ROOM.hw - .08 || Math.abs(z) + hz > ROOM.hd - .08) return false;
+  if (f.flat) return true;
+  if (!f.soft && Math.abs(x) < 1.1 + hx && z + hz > 3.9) return false;
+  return items.every((o, k) => {
+    if (k === i || FURN[o[0]].flat || f.soft !== FURN[o[0]].soft) return true;
+    const [ox, oz] = footprint(o); return Math.abs(x - o[1]) >= ox + hx - .03 || Math.abs(z - o[2]) >= oz + hz - .03;
+  });
+}
+const GOD_X = { 1: [0], 2: [-.42, .42], 3: [0, -.64, .64] };
+const DISH_AT = [[0, .66], [.66, .16], [-.66, .16], [-.52, -.5], [.02, -.68], [.62, .68]];
+function furnMesh(t, data) {
+  const put = (g, name, x, y, z, s = 1, ry = 0) => { const m = model(name); m.position.set(x, y, z); m.scale.setScalar(s); m.rotation.y = ry; g.add(m); return m; };
+  if (t === 'dec_ngtable') { const g = model('teatable'); put(g, 'dish_niangao', 0, .47, 0, 1.7); put(g, 'dish_babao', .5, .47, .1, .8); return g; }
+  if (t === 'dec_screen') return model('screen');
+  if (t === 'dec_lionstatue') { const g = new THREE.Group(), l = makeLion(); l.g.scale.setScalar(.55); l.g.position.set(0, .3, .1); g.add(mesh(new THREE.BoxGeometry(.95, .3, .95), '#5a2a1a', 0, .15, 0), l.g); return g; }
+  if (t === 'dec_nian') { const g = new THREE.Group(), n = makeNian(); n.g.scale.setScalar(.32); n.g.position.y = .5; g.add(mesh(new THREE.CylinderGeometry(.55, .6, .5, 12), '#e8b33b', 0, .25, 0), n.g); return g; }
+  const g = model(t);
+  if (t === 'tv') { const tv = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.1), new THREE.MeshBasicMaterial({ map: tvTexture(rand(SHOWS)) })); tv.position.set(0, 1.36, .034); g.add(tv); g.userData.tv = tv; }
+  if (t === 'altar') data.gods.forEach((id, i, a) => put(g, 'god_' + id, GOD_X[a.length][i], 1.12, -.02, a.length > 1 && i === 0 && a.length === 3 ? 1.05 : .95));
+  if (t === 'table') {
+    put(g, 'candybox', 0, .893, 0, .78);
+    put(g, 'teaset', .62, .893, -.6, .9);
+    data.dishes.slice(-6).forEach(([id], i) => put(g, 'dish_' + id, DISH_AT[i][0], .893, DISH_AT[i][1], .92, i * .7));
+  }
+  return g;
+}
+// 按资料把家具摆出来：模型 + 挡路范围 + 可以互动的地方。r = 客厅对象
+function layoutRoom(r) {
+  const z = r.z, own = z.kind === 'home', data = r.data = roomDataOf(z), items = r.items = itemsOf(data, r.hasDec);
+  clearGroupSwingers(r.furn); r.colliders.length = 0; r.zones.splice(0, r.zones.length, ...r.zones.filter(q => !q.furn));
+  r.tv = null; r.tablePos = null; r.mjPos = null;
+  for (const [i, it] of items.entries()) {
+    const [t, x, zz, q] = it, f = FURN[t], a = q * Math.PI / 2, m = furnMesh(t, data);
+    m.position.set(x, 0, zz); m.rotation.y = a; m.userData.i = i; r.furn.add(m);
+    if (m.userData.tv) r.tv = m.userData.tv;
+    if (!f.flat && !f.soft) { const [hx, hz] = footprint(it); r.colliders.push({ x: ROOM_O.x + x, z: ROOM_O.z + zz, hx, hz }); }
+    if (t === 'table') r.tablePos = new THREE.Vector3(ROOM_O.x + x, 0, ROOM_O.z + zz);
+    if (t === 'mahjong') r.mjPos = new THREE.Vector3(ROOM_O.x + x, 0, ROOM_O.z + zz);
+    const kind = f.seat ? 'seat' : ['table', 'tv', 'altar', 'stove', 'mahjong', 'drum'].includes(t) ? t : null;
+    if (kind) {
+      const d = f.front, pos = new THREE.Vector3(ROOM_O.x + x + Math.sin(a) * d, 0, ROOM_O.z + zz + Math.cos(a) * d), mid = new THREE.Vector3(ROOM_O.x + x, 0, ROOM_O.z + zz);
+      r.zones.push({ furn: true, kind, pos: kind === 'mahjong' || kind === 'table' ? mid : pos, r: kind === 'mahjong' ? 2.1 : kind === 'table' ? 1.95 : 1.15, title: t === 'altar' && data.gods.length ? `神台 · ${data.gods.map(k => GODS[k].name).join('、')}` : f.name, key: z.key, own, at: mid, out: pos, ry: a, seat: f.seat });
+    }
+  }
+  if (curZone && curZone.furn) { curZone = null; renderActs(); }
+}
+const roomBlocked = (r, x, z) => x < r.bounds.x0 || x > r.bounds.x1 || z < r.bounds.z0 || z > r.bounds.z1 || r.colliders.some(c => Math.abs(x - c.x) < c.hx + .3 && Math.abs(z - c.z) < c.hz + .3);
+function freeSpot(r, x, z) { // 从想站的地方一圈圈往外找空位
+  for (let d = 0; d < 6; d += .3) for (let k = 0; k < (d ? 12 : 1); k++) { const a = k / 12 * Math.PI * 2, px = ROOM_O.x + x + Math.sin(a) * d, pz = ROOM_O.z + z + Math.cos(a) * d; if (!roomBlocked(r, px, pz)) return new THREE.Vector3(px, 0, pz); }
+  return new THREE.Vector3(ROOM_O.x, 0, ROOM_O.z + 4.4);
+}
 function buildRoom(z) {
+  groundMesh.visible = false; outdoor.forEach(o => o.visible = false); setMood(true); amb.setInside(true);
   const g = new THREE.Group(); g.position.copy(ROOM_O); scene.add(g);
-  const cols = [], zs = [], O = ROOM_O, h = z.h, own = z.kind === 'home', isPlayerH = own || z.kind === 'player_house';
+  const zs = [], O = ROOM_O, h = z.h, own = z.kind === 'home', isPlayerH = own || z.kind === 'player_house';
   const hRec = isPlayerH ? getHouseRecord(z.key) : null;
-  const wall = (hRec && hRec.style && hRec.style.wall) ? hRec.style.wall : '#f3e3c3';
+  const wall = (hRec && hRec.style && hRec.style.wall) || h.wall || '#f3e3c3';
   const roomCpl = (hRec && hRec.style && hRec.style.couplet) ? hRec.style.couplet : (h.couplet || ['迎春接福', '万事如意']);
-  const hasRoomDec = id => own ? decorOn(id) : !!(hRec && Array.isArray(hRec.decor) && hRec.decor.includes(id));
-  const col = (x, zz, hx, hz) => cols.push({ x: O.x + x, z: O.z + zz, hx, hz });
+  const hasDec = id => own ? decorOn(id) : !!(hRec && Array.isArray(getHouseRecord(z.key)?.decor) && getHouseRecord(z.key).decor.includes(id));
   const W = (x, zz) => new THREE.Vector3(O.x + x, 0, O.z + zz);
-  // 地板、地毯
-  const wood = canvasTex(256, 256, (c, w) => { c.fillStyle = '#b9824f'; c.fillRect(0, 0, w, w); c.strokeStyle = '#8a5a30'; c.lineWidth = 4; for (let i = 0; i <= 8; i++) { c.beginPath(); c.moveTo(0, i * 32); c.lineTo(w, i * 32); c.stroke(); } for (let r = 0; r < 8; r++) { const x = (r % 2) * 96 + 64; c.beginPath(); c.moveTo(x, r * 32); c.lineTo(x, r * 32 + 32); c.stroke(); } });
-  wood.wrapS = wood.wrapT = THREE.RepeatWrapping; wood.repeat.set(3, 2.5);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 10), new THREE.MeshToonMaterial({ map: wood, gradientMap: grad })); floor.rotation.x = -Math.PI / 2; floor.position.y = .02; floor.receiveShadow = true; g.add(floor);
-  const rug = mesh(new THREE.CircleGeometry(2.4, 40), '#b3121f', 0, .03, .2); rug.rotation.x = -Math.PI / 2; rug.castShadow = false; g.add(rug);
-  const rim = mesh(new THREE.RingGeometry(2.1, 2.25, 40), '#e8b33b', 0, .035, .2); rim.rotation.x = -Math.PI / 2; rim.castShadow = false; g.add(rim);
-  // 墙：后墙、两边墙是高的，前墙很矮（门口留空）
-  g.add(mesh(new THREE.BoxGeometry(12.3, 4.2, .3), wall, 0, 2.1, -5.1)); g.add(mesh(new THREE.BoxGeometry(12.3, 1, .32), '#8b1a1a', 0, .5, -5.08));
-  for (const s of [-1, 1]) {
-    g.add(mesh(new THREE.BoxGeometry(.3, 4.2, 10.2), wall, s * 6.1, 2.1, 0)); g.add(mesh(new THREE.BoxGeometry(.32, 1, 10.2), '#8b1a1a', s * 6.08, .5, 0));
-    g.add(mesh(new THREE.BoxGeometry(4.9, .8, .3), '#8b1a1a', s * 3.65, .4, 5.1)); g.add(mesh(new THREE.BoxGeometry(.3, 1.1, .3), '#5a1a1a', s * 1.25, .55, 5.1));
-  }
-  for (const zz of [-2.5, 1]) g.add(mesh(new THREE.BoxGeometry(12.2, .25, .25), '#6b3f24', 0, 4.1, zz));
-  for (const [x, zz] of [[-3, -2.5], [3, -2.5], [-3, 1], [3, 1]]) { const L = lanternMesh(.35); L.position.set(x, 3.45, zz); g.add(L); swingers.push(L); g.add(mesh(new THREE.CylinderGeometry(.015, .015, .3, 4), B('#3a0a10'), x, 3.95, zz, false)); }
-  // 后墙：福字、春联、柜子和年货
-  g.add(plane(1.7, 1.7, FU_TEX, 0, 3.0, -4.93));
-  for (const s of [-1, 1]) g.add(plane(.45, 2, coupletTex(roomCpl[s < 0 ? 0 : 1]), s * 1.5, 2.6, -4.93));
-  g.add(mesh(new THREE.BoxGeometry(3.2, 1, .8), '#5a2a1a', 0, .5, -4.4)); col(0, -4.4, 1.7, .5);
-  [[-1.1, 0], [-.85, 0], [-.6, 0], [-.97, 1], [-.72, 1], [-.85, 2]].forEach(([x, l]) => g.add(mesh(new THREE.SphereGeometry(.12, 10, 8), '#ff9a1a', x, 1.12 + l * .2, -4.3)));
-  for (const s of [-1, 1]) { g.add(mesh(new THREE.CylinderGeometry(.06, .06, .4, 8), '#c8102e', s * 1.4, 1.2, -4.45)); g.add(mesh(new THREE.SphereGeometry(.05, 8, 6), B('#ffcc33'), s * 1.4, 1.45, -4.45, false)); }
-  g.add(mesh(new THREE.CylinderGeometry(.32, .32, .2, 8), '#c8102e', .8, 1.1, -4.35));
-  // 八仙桌、四张凳子、全盒、茶具、年糕
-  g.add(mesh(new THREE.BoxGeometry(1.9, .12, 1.9), '#7a3a1a', 0, .82, 0));
-  for (const [x, zz] of [[-.8, -.8], [.8, -.8], [-.8, .8], [.8, .8]]) g.add(mesh(new THREE.BoxGeometry(.12, .8, .12), '#5a2a1a', x, .4, zz));
-  for (const [x, zz] of [[0, -1.4], [0, 1.4], [-1.4, 0], [1.4, 0]]) g.add(mesh(new THREE.CylinderGeometry(.28, .28, .5, 12), '#8b4a20', x, .25, zz));
-  col(0, 0, 1.05, 1.05);
-  const quanhe = new THREE.Group(); quanhe.position.set(0, .88, 0);
-  quanhe.add(mesh(new THREE.CylinderGeometry(.42, .42, .12, 8), '#c8102e')); quanhe.add(mesh(new THREE.CylinderGeometry(.43, .43, .02, 8), '#e8b33b', 0, .07, 0));
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; quanhe.add(mesh(new THREE.SphereGeometry(.05, 6, 5), ['#ffd36b', '#ff8fb1', '#7fd1ff', '#ffffff', '#8a4b20'][i % 5], Math.cos(a) * .27, .1, Math.sin(a) * .27, false)); }
-  g.add(quanhe);
-  const pot = new THREE.Group(); pot.position.set(.55, .88, -.5);
-  pot.add(mesh(new THREE.SphereGeometry(.16, 12, 10), '#f0ece4', 0, .14, 0)); const sp = mesh(new THREE.CylinderGeometry(.025, .04, .2, 6), '#f0ece4', .17, .18, 0); sp.rotation.z = -1; pot.add(sp); pot.add(mesh(new THREE.SphereGeometry(.05, 6, 5), '#c8102e', 0, .3, 0));
-  g.add(pot);
-  for (const [x, zz] of [[-.5, -.55], [-.55, .5], [.5, .55]]) g.add(mesh(new THREE.CylinderGeometry(.06, .05, .1, 10), '#f0ece4', x, .93, zz));
-  g.add(mesh(new THREE.CylinderGeometry(.25, .25, .03, 16), '#ffffff', -.5, .9, 0));
-  for (let i = 0; i < 3; i++) g.add(mesh(new THREE.BoxGeometry(.12, .06, .18), '#a0622d', -.55 + i * .05, .94 + i * .04, 0));
-  // 沙发和电视（春晚）
-  g.add(mesh(new THREE.BoxGeometry(1, .5, 2.4), '#c8102e', -3.0, .25, -1.6)); g.add(mesh(new THREE.BoxGeometry(.3, .6, 2.4), '#a50c1e', -2.6, .7, -1.6)); col(-2.9, -1.6, .6, 1.3);
-  g.add(mesh(new THREE.BoxGeometry(.6, .8, 1.8), '#5a2a1a', -5.6, .4, -1.6)); col(-5.6, -1.6, .4, 1);
-  g.add(mesh(new THREE.BoxGeometry(.1, 1.25, 2.05), '#111111', -5.62, 1.5, -1.6));
-  const tv = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.1), new THREE.MeshBasicMaterial({ map: tvTexture(rand(SHOWS)) })); tv.position.set(-5.55, 1.5, -1.6); tv.rotation.y = Math.PI / 2; g.add(tv);
-  // 右边：梅花盆栽、全家福（真人玩家屋子挂实时祝福墙 + 聚宝盆红包箱）
-  const plum = new THREE.Group(); plum.position.set(4.9, 0, -4.0);
-  plum.add(mesh(new THREE.CylinderGeometry(.4, .3, .55, 12), '#2f5fb3', 0, .27, 0));
-  for (let i = 0; i < 5; i++) { const br = mesh(new THREE.CylinderGeometry(.03, .05, 1.4, 5), '#5a3825', Math.cos(i * 1.3) * .2, 1.1, Math.sin(i * 1.3) * .2, false); br.rotation.z = Math.cos(i * 2) * .5; br.rotation.x = Math.sin(i * 2) * .4; plum.add(br); }
-  for (let i = 0; i < 22; i++) plum.add(mesh(new THREE.SphereGeometry(.08, 6, 5), i % 3 ? '#ff8fb1' : '#ffffff', (Math.random() - .5) * 1.1, 1.2 + Math.random() * .9, (Math.random() - .5) * 1.1, false));
-  g.add(plum); col(4.9, -4.0, .5, .5);
-  const wishPic = plane(isPlayerH ? 2 : 1.4, isPlayerH ? 2.2 : 1.1, isPlayerH ? wishTex(z.key, h.name || '') : photoTex, 5.93, isPlayerH ? 2.3 : 2.4, 0); wishPic.rotation.y = -Math.PI / 2; g.add(wishPic);
-  if (isPlayerH) {
-    // 客厅聚宝盆红包台
-    g.add(mesh(new THREE.CylinderGeometry(.38, .42, .62, 12), '#8b1a1a', 5.0, .31, 1.6));
-    const potIngot = ingotMesh(1.1); potIngot.position.set(5.0, .72, 1.6); g.add(potIngot); col(5.0, 1.6, .45, .45);
-    // 玩家解锁/摆放的客厅限定家具，其他真人进屋也能完整看到！
-    if (hasRoomDec('dec_ngtable')) { g.add(mesh(new THREE.BoxGeometry(1.2, .7, .8), '#7a3a1a', 3.4, .35, 2.8)); for (let i = 0; i < 4; i++) g.add(mesh(new THREE.CylinderGeometry(.28 - i * .05, .28 - i * .05, .1, 16), '#c98a4a', 3.4, .75 + i * .1, 2.8)); g.add(mesh(new THREE.SphereGeometry(.07, 8, 6), '#e0182f', 3.4, 1.15, 2.8)); col(3.4, 2.8, .7, .5); }
-    if (hasRoomDec('dec_palace')) { const pl = new THREE.Group(); pl.position.set(0, 3.0, 0); pl.add(mesh(new THREE.CylinderGeometry(.45, .45, .7, 6), B('#ff3b3b'), 0, 0, 0, false)); pl.add(mesh(new THREE.CylinderGeometry(.5, .5, .08, 6), '#e8b33b', 0, .38, 0)); pl.add(mesh(new THREE.CylinderGeometry(.5, .5, .08, 6), '#e8b33b', 0, -.38, 0)); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; pl.add(mesh(new THREE.CylinderGeometry(.015, .015, .4, 4), B('#ffd36b'), Math.cos(a) * .45, -.62, Math.sin(a) * .45, false)); } g.add(pl); swingers.push(pl); }
-    if (hasRoomDec('dec_lionstatue')) { const l = makeLion(); l.g.scale.setScalar(.5); l.g.position.set(4.8, .3, -1.8); l.g.rotation.y = -Math.PI / 2; g.add(mesh(new THREE.BoxGeometry(.9, .3, 1.1), '#5a2a1a', 4.8, .15, -1.9)); g.add(l.g); col(4.8, -1.9, .5, .6); }
-    if (hasRoomDec('dec_nian')) { const n = makeNian(); n.g.scale.setScalar(.32); n.g.position.set(-4.7, .5, 3.6); n.g.rotation.y = Math.PI / 4; g.add(mesh(new THREE.CylinderGeometry(.55, .6, .5, 12), '#e8b33b', -4.7, .25, 3.6)); g.add(n.g); col(-4.7, 3.6, .6, .6); }
-    if (hasRoomDec('dec_screen')) { g.add(mesh(new THREE.BoxGeometry(1.8, 2.2, .15), '#8b1a1a', -4.4, 1.1, -4.3)); g.add(plane(1.2, 1.2, FU_TEX, -4.4, 1.3, -4.21)); col(-4.4, -4.3, 1, .3); }
-  }
-  // 区域
-  zs.push({ kind: 'exit', pos: W(0, 4.3), r: 1.3, title: '门口' });
-  zs.push({ kind: 'table', pos: W(0, 1.6), r: 1.2, title: '八仙桌', key: z.key });
-  zs.push({ kind: 'tv', pos: W(-1.6, -1.6), r: 1.3, title: '看电视' });
-  if (own) zs.push({ kind: 'wall', pos: W(4.4, .5), r: 1.8, title: '我的祝福墙 · 聚宝盆' });
-  else if (isPlayerH) zs.push({ kind: 'guest_wall', pos: W(4.4, .5), r: 1.8, title: `${h.name}家的祝福墙与聚宝盆`, ownerId: z.key, ownerName: h.name });
+  // Blender 做的客厅外壳：木地板、护墙板、窗格、梁柱
+  const bg = new THREE.Mesh(new THREE.PlaneGeometry(120, 120).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#3a1512', fog: false })); bg.position.y = -.3; g.add(bg); // 屋外暗一点，视线留在客厅
+  g.add(model('room_shell', { wall })); const beams = model('room_beams', {}, false); g.add(beams);
+  for (const [x, zz] of [[-3.4, -2.2], [3.4, -2.2], [-3.4, 1.4], [3.4, 1.4]]) { const L = lanternMesh(.35); L.position.set(x, 3.35, zz); beams.add(L); swingers.push(L); }
+  // 后墙：福字、春联
+  g.add(plane(1.25, 1.25, FU_TEX, 0, 3.3, -5.38));
+  for (const s of [-1, 1]) g.add(plane(.5, 2.3, coupletTex(roomCpl[s < 0 ? 0 : 1]), s * 2.05, 2.45, -5.38));
+  const wishPic = plane(isPlayerH ? 2 : 1.6, isPlayerH ? 2.2 : 1.25, isPlayerH ? wishTex(z.key, h.name || '') : photoTex, 6.92, 2.45, 0); wishPic.rotation.y = -Math.PI / 2; g.add(wishPic);
+  if (hasDec('dec_palace')) { const pl = model('palace_lamp', {}, false); pl.position.set(0, 3.3, -.4); beams.add(pl); swingers.push(pl); }
+  const furn = new THREE.Group(); g.add(furn);
+  zs.push({ kind: 'exit', pos: W(0, 4.8), r: 1.3, title: '门口' });
+  if (own) zs.push({ kind: 'wall', pos: W(5.7, 0), r: 1.6, title: '我的祝福墙 · 聚宝盆' });
+  else if (isPlayerH) zs.push({ kind: 'guest_wall', pos: W(5.7, 0), r: 1.6, title: `${h.name}家的祝福墙与聚宝盆`, ownerId: z.key, ownerName: h.name });
   let family = null;
   const fam = FAMILY[z.key];
   if (fam) {
-    family = new Chara(fam[1], fam[0], 'npc'); family.root.position.copy(W(-3.2, 2.2)); family.root.rotation.y = Math.PI / 2;
+    family = new Chara(fam[1], fam[0], 'npc'); family.root.position.copy(W(-2.6, 2.6)); family.root.rotation.y = Math.PI / 2;
     if (fam[3]) family.root.scale.setScalar(.78);
-    const fz = { kind: 'family', pos: W(-3.2, 2.2), r: 1.5, title: fam[0], host: family, h: { id: z.key + '_fam', name: fam[0], lines: fam[2], hb: .3 }, kid: !!fam[3], ang: 0 };
+    const fz = { kind: 'family', pos: W(-2.6, 2.6), r: 1.5, title: fam[0], host: family, h: { id: z.key + '_fam', name: fam[0], lines: fam[2], hb: .3 }, kid: !!fam[3], ang: 0 };
     zs.push(fz); family.fz = fz;
   }
-  if (z.host && !z.host.hiddenByState) zs.push({ kind: 'host', pos: W(2.4, .3), r: 1.5, title: h.name || h.plaque, host: z.host, h: z.h, key: z.key });
-  return {
-    g, z, zones: zs, colliders: cols, tv, wishPic, family, hostSpot: W(2.4, -1.2),
-    bounds: { x0: O.x - 5.6, x1: O.x + 5.6, z0: O.z - 4.6, z1: O.z + 4.7 },
+  const r = {
+    g, z, furn, beams, zones: zs, colliders: [], wishPic, family, hasDec,
+    bounds: { x0: O.x - ROOM.hw + .4, x1: O.x + ROOM.hw - .4, z0: O.z - ROOM.hd + .4, z1: O.z + ROOM.hd - .4 },
     refreshWishWall() { if (isPlayerH && wishPic) { wishPic.material.map = wishTex(z.key, h.name || ''); wishPic.material.needsUpdate = true; } },
-    dispose() { clearGroupSwingers(g); scene.remove(g); if (family) family.remove(); }
+    sig: () => JSON.stringify([roomDataOf(z), Object.keys(FURN).filter(t => FURN[t].decor && hasDec(t))]),
+    refresh(force) { const s = r.sig(); if (force || s !== r.lastSig) { r.lastSig = s; layoutRoom(r); } }, // 屋主动了家具，来做客的人马上看到
+    dispose() { groundMesh.visible = true; outdoor.forEach(o => o.visible = true); setMood(false); amb.setInside(false); clearGroupSwingers(g); scene.remove(g); if (family) family.remove(); }
   };
+  r.refresh(true);
+  r.hostSpot = freeSpot(r, 2.3, -1.6);
+  if (z.host && !z.host.hiddenByState) zs.push({ kind: 'host', pos: r.hostSpot.clone().add(new THREE.Vector3(0, 0, 1.1)), r: 1.5, title: h.name || h.plaque, host: z.host, h: z.h, key: z.key });
+  return r;
 }
 function fade(fn) { const f = $('#fade'); f.style.opacity = 1; setTimeout(() => { fn(); setTimeout(() => f.style.opacity = 0, 80); }, 320); }
 function enterHouse(z) {
   if (room) return;
-  path = null; tone(520, .1, .2); setTimeout(() => tone(660, .1, .25), 120);
+  path = null; standUp(); if (feast.seat) feast.left(); tone(520, .1, .2); setTimeout(() => tone(660, .1, .25), 120);
   fade(() => {
     room = buildRoom(z);
-    outsideCam = { yaw, pitch, dist }; yaw = 0; pitch = .62; dist = 6.4; camYawTarget = null; camFocus = null;
-    player.pos.copy(ROOM_O).add(new THREE.Vector3(0, 0, 3.6)); player.root.rotation.y = Math.PI; player.targetYaw = Math.PI;
+    outsideCam = { yaw, pitch, dist }; yaw = 0; pitch = .62; dist = 7; roomLight.intensity = 24; camYawTarget = null; camFocus = null;
+    player.pos.copy(ROOM_O).add(new THREE.Vector3(0, 0, 4.1)); player.root.rotation.y = Math.PI; player.targetYaw = Math.PI;
     if (z.host) {
       z.host.root.position.copy(room.hostSpot); z.host.homePos = room.hostSpot.clone(); z.host.homeYaw = 0; z.host.root.rotation.y = 0; z.host.gather = null;
       setTimeout(() => { z.host.play('wave', 1.4); z.host.say(z.kind === 'friend' ? '快进来坐！' : rand(['快进来坐！', '外面冷，进来进来！', '来来来，先吃颗糖！'])); }, 500);
     } else setTimeout(() => player.say('回到家啦～'), 400);
-    if (room.family) setTimeout(() => { room.family.play('wave', 1.2); room.family.say(rand(room.family.fz.h.lines)); }, 1400);
+    if (room.family) setTimeout(() => { if (!room || !room.family) return; room.family.play('wave', 1.2); room.family.say(rand(room.family.fz.h.lines)); }, 1400);
     curZone = null; renderActs(); firstFrame = true;
+    if (pendingFurn && z.kind === 'home') setTimeout(openFurn, 500); pendingFurn = false;
     if (!stats.inside.includes(z.key)) { stats.inside.push(z.key); saveAll(); checkAch(); }
     mark('inside'); if (z.kind === 'home') { mark('home'); if (onb === 6) setTimeout(() => setOnb(99), 900); }
     if (z.h && z.h.friend) recordVisit(z.h, '进屋坐坐');
@@ -2000,7 +1915,7 @@ function enterHouse(z) {
 function exitRoom(then) {
   if (!room) return;
   fade(() => {
-    const z = room.z; room.dispose();
+    const z = room.z; if (fe) closeFurn(); player.pose = ''; player.out = null; roomLight.intensity = 0; room.dispose();
     if (z.host) { z.host.root.position.copy(z.hostOut); z.host.homePos = z.hostOut.clone(); z.host.homeYaw = z.hostYaw; z.host.root.rotation.y = z.hostYaw; z.host.targetYaw = z.hostYaw; }
     player.pos.copy(z.pos); player.faceTo(0, z.pos.z); player.root.rotation.y = player.targetYaw;
     ({ yaw, pitch, dist } = outsideCam); yaw = player.root.rotation.y + Math.PI;
@@ -2010,28 +1925,29 @@ function exitRoom(then) {
 }
 function doTea(z) {
   faceEachOther(z); player.play('bow', 1.2); player.say(rand(['请喝茶！', '敬您一杯茶，新年快乐！', '喝茶喝茶～']));
-  const cup = mesh(new THREE.CylinderGeometry(.07, .06, .12, 10), '#f0ece4'); scene.add(cup);
-  const a = ROOM_O.clone().add(new THREE.Vector3(.5, .95, .55)), b = z.host.pos.clone().add(new THREE.Vector3(0, 1.0, 0));
-  tween(.9, k => { cup.position.lerpVectors(a, b, k); cup.position.y += Math.sin(k * Math.PI) * .5; }, () => setTimeout(() => scene.remove(cup), 900));
+  flyTea(room.tablePos || player.pos, z.host.pos);
   setTimeout(() => {
     z.host.play('bow', 1); z.host.say(rand(['好孝顺！来，红包拿去', '乖，茶很香！', '哎呀，这么懂事！']), 2800); addFu(3); ding();
     mark('tea'); meetNpc(z.h.name); recordVisit(z.h, '敬茶');
+    const k = 'teatalk_' + z.h.id;
     if (Math.random() < .35) setTimeout(() => openHB(z.h.name), 1200);
+    else if (!daily[k]) { daily[k] = 1; setTimeout(() => { if (room && !anyModal()) openTalk(z); }, 2600); } // 第一次敬茶，喝完就坐下来聊
   }, 1100);
 }
 function eatCandy(z) {
-  player.faceTo(ROOM_O.x, ROOM_O.z); const k = 'candy_' + z.key; daily[k] = (daily[k] || 0) + 1; saveAll();
+  player.faceTo(z.at.x, z.at.z); const k = 'candy_' + z.key; daily[k] = (daily[k] || 0) + 1; saveAll();
   const [c, mean] = rand(CANDY); player.play('throw', .5);
   setTimeout(() => { player.say(`吃到${c}：${mean}`, 3000); tone(990, .12, .2); }, 400);
   if (daily[k] <= 5) addFu(1); else setTimeout(() => room && room.zones.find(q => q.host) && room.zones.find(q => q.host).host.say('糖吃太多会蛀牙哦！'), 1500);
 }
 function eatNiangao(z) {
-  player.faceTo(ROOM_O.x, ROOM_O.z); player.play('throw', .5); const k = 'ng_' + z.key;
+  player.faceTo(z.at.x, z.at.z); player.play('throw', .5); const k = 'ng_' + z.key;
   setTimeout(() => player.say('年糕甜甜，步步高升！', 2600), 400);
   if (!daily[k]) { daily[k] = 1; saveAll(); addFu(3); }
 }
 function watchTV() {
-  player.faceTo(ROOM_O.x - 6, player.pos.z);
+  if (!room.tv) return;
+  if (!player.pose) { const t = room.tv.getWorldPosition(new THREE.Vector3()); player.faceTo(t.x, t.z); }
   const show = rand(SHOWS); room.tv.material.map = tvTexture(show); room.tv.material.needsUpdate = true;
   player.say(`正在播：${show}`, 2600); tone(523, .08, .2); tone(659, .08, .2, 'sine', .15); tone(784, .08, .3, 'sine', .3);
   setTimeout(() => { const who = (room && (room.zones.find(q => q.host && q.kind !== 'exit') || {}).host); who && who.say(rand(['哈哈哈哈好好笑！', '今年春晚不错哦', '这个我年轻时也看过！'])); addFu(2); }, 1800);
@@ -2045,6 +1961,363 @@ function giveKid(z) {
   if (!spendFu(10)) return;
   player.play('throw', .6); player.say('乖，红包拿去！');
   setTimeout(() => { z.host.play('jump', 1.6); z.host.say(rand(['谢谢哥哥姐姐！祝你暴富！', '耶！我要买玩具！', '谢谢！你是最好的！'])); bang(3); }, 700);
+}
+
+// ===================== 坐下、敲鼓 =====================
+function sitDown(z, dx = 0) {
+  const f = new THREE.Vector3(Math.sin(z.ry), 0, Math.cos(z.ry));
+  player.out = z.out.clone(); player.pos.copy(z.at).addScaledVector(f, .1); player.pos.x += dx;
+  player.root.rotation.y = player.targetYaw = z.ry; player.pose = 'sit'; player.sitY = z.seat - .41; path = null;
+}
+function standUp() { if (!player.pose) return; player.pose = ''; if (player.out && !room) player.pos.copy(player.out); else if (player.out) player.pos.copy(roomBlocked(room, player.out.x, player.out.z) ? freeSpot(room, player.out.x - ROOM_O.x, player.out.z - ROOM_O.z) : player.out); player.out = null; }
+function hitDrum(z) { player.faceTo(z.at.x, z.at.z); player.play('hit', 1.6); drum(8); player.say('咚咚咚咚锵！'); burst(z.at.clone().add(new THREE.Vector3(0, 1.4, 0)), ['#ffd36b', '#ff3b3b'], 30, 2, .3, .8, -1); if (!daily.drum) { daily.drum = 1; addFu(3); } }
+
+// ===================== 小图：用 3D 模型拍一张给菜单用 =====================
+const thumbs = {};
+function thumb(name) {
+  if (thumbs[name]) return thumbs[name];
+  const S = 144, rt = new THREE.WebGLRenderTarget(S, S, { samples: 4 }), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, .1, 100);
+  const o = name.startsWith('dec_') ? furnMesh(name, { gods: [], dishes: [] }) : model(name); sc.add(o, new THREE.HemisphereLight(0xffffff, 0xb08060, 2.2)); const d = new THREE.DirectionalLight(0xffffff, 2); d.position.set(-2, 4, 3); sc.add(d);
+  const box = new THREE.Box3().setFromObject(o), c = box.getCenter(new THREE.Vector3()), L = box.getSize(new THREE.Vector3()).length();
+  cam.position.copy(c).add(new THREE.Vector3(.45, .55, 1).normalize().multiplyScalar(L * 2.05)); cam.lookAt(c);
+  const px = new Uint8Array(S * S * 4); renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(sc, cam); renderer.readRenderTargetPixels(rt, 0, 0, S, S, px); renderer.setRenderTarget(null); rt.dispose();
+  const cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), im = g.createImageData(S, S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const a = ((S - 1 - y) * S + x) * 4, b = (y * S + x) * 4; for (let k = 0; k < 3; k++) im.data[b + k] = 255 * Math.pow(px[a + k] / 255, 1 / 2.2); im.data[b + 3] = px[a + 3]; }
+  g.putImageData(im, 0, 0); return thumbs[name] = cv.toDataURL();
+}
+
+// ===================== 摆家具：从上面看，按住拖动 =====================
+let fe = null; // { items, sel, drag, ok }
+const feBox = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#2ce68b', transparent: true, opacity: .45, depthWrite: false }));
+const canDecorate = () => room && room.z.kind === 'home';
+function openFurn() {
+  if (!canDecorate()) { closePops(); $('#homeModal').hidden = true; toast('先回家，再摆家具'); if (homeZone) { pendingFurn = true; if (room) exitRoom(() => goTo(homeZone)); else goTo(homeZone); } return; }
+  closePops(); standUp(); me.room.items = room.items.map(i => [...i]); fe = { sel: -1, drag: null };
+  document.body.classList.add('furn'); room.beams.visible = false; $('#furnBar').hidden = false; room.g.add(feBox); feApply();
+}
+let pendingFurn = false;
+function feApply() { room.refresh(true); feRender(); }
+function feRender() {
+  const it = me.room.items[fe.sel]; feBox.visible = !!it;
+  if (it) { const [hx, hz] = footprint(it); feBox.scale.set(hx * 2 + .16, 1, hz * 2 + .16); feBox.position.set(it[1], .045, it[2]); feBox.material.color.set(furnFits(me.room.items, fe.sel) ? '#2ce68b' : '#ff3b3b'); }
+  $('#feName').textContent = it ? `已选：${FURN[it[0]].name}` : '按住家具拖动，点一下选中';
+  $('#feRot').disabled = $('#feDel').disabled = !it;
+  const cnt = {}; me.room.items.forEach(i => cnt[i[0]] = (cnt[i[0]] || 0) + 1);
+  $('#feList').innerHTML = Object.entries(FURN).filter(([, f]) => !f.decor).map(([t, f]) => { const own = !f.price || me.furn.includes(t), n = cnt[t] || 0; return `<button data-t="${t}" ${own && n >= f.max ? 'disabled' : ''}><img src="${thumb(t)}" alt=""><b>${f.name}</b><small>${own ? `${n}/${f.max}` : `🧧 ${f.price}`}</small></button>`; }).join('');
+}
+$('#feList').onclick = e => {
+  const b = e.target.closest('button'); if (!b || !fe) return; const t = b.dataset.t, f = FURN[t];
+  const spot = findFurnSpot(t); if (!spot) return toast('屋里摆不下了，先收起一件');
+  if (f.price && !me.furn.includes(t)) { if (!spendFu(f.price)) return; me.furn.push(t); ding(); toast(`买到了：${f.name}`); }
+  me.room.items.push(spot); fe.sel = me.room.items.length - 1; saveAll(); feKeepScroll(feApply);
+};
+const feKeepScroll = fn => { const x = $('#feList').scrollLeft; fn(); $('#feList').scrollLeft = x; };
+function findFurnSpot(t) {
+  const list = [...me.room.items, null], i = list.length - 1;
+  for (const q of [0, 1]) for (let d = 0; d < 7; d += .4) for (let k = 0; k < (d ? 16 : 1); k++) { const a = k / 16 * Math.PI * 2; list[i] = [t, +(Math.sin(a) * d).toFixed(1), +(1.2 + Math.cos(a) * d).toFixed(1), q]; if (furnFits(list, i)) return list[i]; }
+  return null;
+}
+$('#feRot').onclick = () => {
+  const it = me.room.items[fe.sel]; if (!it) return; const old = [...it]; it[3] = (it[3] + 1) % 4;
+  const [hx, hz] = footprint(it); it[1] = clamp(it[1], -ROOM.hw + .1 + hx, ROOM.hw - .1 - hx); it[2] = clamp(it[2], -ROOM.hd + .1 + hz, ROOM.hd - .1 - hz); // 靠墙转身时自动让开墙
+  if (!furnFits(me.room.items, fe.sel)) { it.splice(0, 4, ...old); return toast('这里转不开，先挪开一点'); }
+  tone(520, .08, .1); feKeepScroll(feApply);
+};
+$('#feDel').onclick = () => {
+  const it = me.room.items[fe.sel]; if (!it) return; me.room.items.splice(fe.sel, 1); fe.sel = -1;
+  if (FURN[it[0]].decor) { inv.off = [...new Set([...inv.off, it[0]])]; toast(`${FURN[it[0]].name}收起来了，商店「家园」里可以再摆出来`); }
+  saveAll(); feKeepScroll(feApply);
+};
+$('#feReset').onclick = () => { me.room.items = null; me.room.items = itemsOf(me.room, room.hasDec); fe.sel = -1; feKeepScroll(feApply); toast('已经摆回原来的样子'); };
+$('#feDone').onclick = () => closeFurn();
+function closeFurn() {
+  if (!fe) return; if (fe.drag) feUp(); fe = null; document.body.classList.remove('furn'); $('#furnBar').hidden = true; room.g.remove(feBox); room.beams.visible = true;
+  if (roomBlocked(room, player.pos.x, player.pos.z)) player.pos.copy(freeSpot(room, 0, 4.2));
+  saveAll(); room.refresh(true); applyHomeDecor(); firstFrame = true; ding(); player.play('jump', 1); player.say('家里焕然一新！');
+  if (!daily.furn) { daily.furn = 1; addHeat(5); }
+}
+const feGround = e => { ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera); const v = new THREE.Vector3(); return ray.ray.intersectPlane(groundPlane, v) ? v.sub(ROOM_O) : null; };
+function feDown(e) {
+  const p = feGround(e); if (!p) return;
+  const top = o => { while (o && o.parent !== room.furn) o = o.parent; return o ? o.userData.i : -1; };
+  const hits = ray.intersectObjects(room.furn.children, true).map(h => top(h.object)).filter(i => i >= 0), i = hits.find(k => !FURN[me.room.items[k][0]].flat) ?? hits[0] ?? -1;
+  fe.sel = i; if (i >= 0) { const it = me.room.items[i]; fe.drag = { id: e.pointerId, dx: it[1] - p.x, dz: it[2] - p.z, from: [it[1], it[2]] }; }
+  feKeepScroll(feRender);
+}
+function feMove(e) {
+  if (!fe.drag || e.pointerId !== fe.drag.id) return; const p = feGround(e), it = me.room.items[fe.sel]; if (!p) return;
+  const [hx, hz] = footprint(it), snap = v => Math.round(v * 10) / 10;
+  it[1] = snap(clamp(p.x + fe.drag.dx, -ROOM.hw + .1 + hx, ROOM.hw - .1 - hx)); it[2] = snap(clamp(p.z + fe.drag.dz, -ROOM.hd + .1 + hz, ROOM.hd - .1 - hz));
+  const ok = furnFits(me.room.items, fe.sel); if (ok) fe.drag.good = [it[1], it[2]];
+  const m = room.furn.children.find(o => o.userData.i === fe.sel); m.position.set(it[1], .08, it[2]); feBox.position.set(it[1], .045, it[2]); feBox.material.color.set(ok ? '#2ce68b' : '#ff3b3b');
+}
+function feUp() { // 放手的地方不行，就退回最后一个可以放的位置
+  const d = fe.drag; if (!d) return; fe.drag = null; const it = me.room.items[fe.sel];
+  if (!furnFits(me.room.items, fe.sel)) { [it[1], it[2]] = d.good || d.from; toast('这里放不下'); }
+  if (it[1] !== d.from[0] || it[2] !== d.from[1]) tone(330, .1, .12, 'triangle');
+  saveAll(); feKeepScroll(feApply);
+}
+
+// ===================== 加神：请到自家神台 =====================
+function openGods() {
+  const has = me.room.gods;
+  $('#godNote').textContent = `最多请 ${MAX_GODS} 位，现在有 ${has.length} 位。请回来的神明会坐在你家客厅的神台上，来做客的人都看得到。`;
+  $('#godGrid').innerHTML = Object.entries(GODS).map(([k, g]) => `<div class="item ${has.includes(k) ? 'owned' : ''}"><img class="th" src="${thumb('god_' + k)}" alt=""><b>${g.name}</b><div class="pr">${g.bless}</div><button class="btn ${has.includes(k) ? '' : 'gold'}" data-g="${k}">${has.includes(k) ? '恭送回宫' : '🙏 请回家'}</button></div>`).join('');
+  $('#godModal').hidden = false;
+}
+$('#godGrid').onclick = e => {
+  const b = e.target.closest('[data-g]'); if (!b) return; const k = b.dataset.g, has = me.room.gods;
+  if (has.includes(k)) me.room.gods = has.filter(x => x !== k);
+  else {
+    if (has.length >= MAX_GODS) return toast(`神台坐满了，先恭送一位`);
+    me.room.gods = [...has, k]; gong(); toast(`恭迎${GODS[k].name}，${GODS[k].bless}！`); player.play('bow3', 2.6);
+    if (me.room.items && !me.room.items.some(i => i[0] === 'altar')) { const s = findFurnSpot('altar'); if (s) me.room.items.push(s); else toast('家里没位置放神台，先收起一件家具'); }
+    if (!stats.gods.includes(k)) { stats.gods.push(k); addFu(18); addHeat(5); }
+  }
+  roomChanged(); checkAch(); openGods();
+};
+function roomChanged() { saveAll(); if (room && room.z.kind === 'home') room.refresh(); if (net) net.publishMyHouse(myHouseRecord()); }
+function prayHome(z) {
+  const gods = room.data.gods, k = rand(gods), g = GODS[k]; player.faceTo(z.at.x, z.at.z); player.play('hold', 3.2); player.say(`${g.name}保佑，${g.bless}！`, 3000);
+  setTimeout(() => {
+    ding(); burst(z.at.clone().add(new THREE.Vector3(0, 1.9, 0)), ['#ffd36b', '#fff3c4'], 40, 1.4, .35, 1.6, .4);
+    const id = `god_${z.key}_${k}`, n = daily[id] ? 1 : 8 * boost('pray'); daily[id] = 1; addFu(n); mark('incense'); toast(`${g.name}：「${g.say}」 福气 +${n}`);
+  }, 3000);
+}
+
+// ===================== 弄年菜 =====================
+let cook = null;
+function openCook(z) {
+  if (z.key !== me.id && room.z.kind === 'player_house' && !remoteMap.has(z.key)) return toast('屋主不在家，不好乱用人家的灶台～');
+  cook = { z, step: 'menu' };
+  $('#cookTitle').textContent = '🍳 今天煮哪一道？';
+  $('#cookBody').innerHTML = `<div class="grid three">${Object.entries(DISHES).map(([k, d]) => `<button class="item dishbtn ${stats.dishes[k] ? 'owned' : ''}" data-d="${k}"><img class="th" src="${thumb('dish_' + k)}" alt=""><b>${d.name}</b><div class="pr">${stats.dishes[k] ? '★'.repeat(stats.dishes[k]) : '还没煮过'}</div></button>`).join('')}</div>`;
+  $('#cookBody').querySelectorAll('[data-d]').forEach(b => b.onclick = () => cookPick(b.dataset.d));
+  $('#cookModal').hidden = false; modalClose.cookModal = () => { cook = null; };
+}
+function cookPick(k) {
+  const d = DISHES[k], all = [...d.need, ...d.trap].map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]), on = new Set();
+  Object.assign(cook, { k, score: 0 }); $('#cookTitle').textContent = `① 备料：${d.name}`;
+  $('#cookBody').innerHTML = `<p class="q">挑出 3 样对的食材</p><div class="grid three">${all.map(x => `<button class="btn ing" data-x="${x}">${x}</button>`).join('')}</div><div class="row"><button class="btn gold" id="ckGo" disabled>下锅</button></div>`;
+  $('#cookBody').querySelectorAll('.ing').forEach(b => b.onclick = () => { const x = b.dataset.x; if (on.has(x)) on.delete(x); else if (on.size < 3) on.add(x); b.classList.toggle('on', on.has(x)); $('#ckGo').disabled = on.size < 3; });
+  $('#ckGo').onclick = () => { const ok = d.need.filter(x => on.has(x)).length; cook.score += ok; toast(ok === 3 ? '食材全对！' : `有 ${3 - ok} 样放错了……`); cookFire(0); };
+}
+function cookFire(i) {
+  const [name, tip] = COOK_STEPS[i], w = [26, 20, 15][i], a = 30 + Math.random() * (62 - w), spd = [62, 82, 100][i], c = cook; let t0 = performance.now(), done = false;
+  $('#cookTitle').textContent = `② 火候 ${i + 1}/3：${name}`;
+  $('#cookBody').innerHTML = `<img class="th big" src="${thumb('dish_' + c.k)}" alt="" style="filter:saturate(${.3 + i * .35}) brightness(${.8 + i * .1})"><p class="q">${tip}</p><div class="heat"><i class="ok" style="left:${a}%;width:${w}%"></i><i class="perfect" style="left:${a + w * .35}%;width:${w * .3}%"></i><b id="ckPin"></b></div><button class="btn gold" id="ckStop" style="width:100%;margin-top:14px">停！</button>`;
+  const at = () => { const p = (performance.now() - t0) / 1000 * spd % 200; return p > 100 ? 200 - p : p; };
+  (function run() { if (done || cook !== c || !$('#ckPin')) return; $('#ckPin').style.left = at() + '%'; requestAnimationFrame(run); })();
+  player.faceTo(c.z.at.x, c.z.at.z); player.play('hit', 1.6); tone(180, .06, .5, 'sawtooth');
+  $('#ckStop').onclick = () => {
+    if (done) return; done = true; const p = at(), pts = p >= a + w * .35 && p <= a + w * .65 ? 2 : p >= a && p <= a + w ? 1 : 0; c.score += pts;
+    burst(c.z.at.clone().add(new THREE.Vector3(-.7, 1.2, 0)), pts ? ['#fff3c4', '#ffffff'] : ['#6b5a50', '#3a2a24'], 30, 1.4, .5, 1.2, 1.2); pts ? ding() : tone(110, .2, .4, 'sawtooth');
+    toast(pts === 2 ? '火候完美！✨' : pts ? '刚刚好！' : p < a ? '太早了，还没熟～' : '哎呀，有点焦了'); setTimeout(() => { if (cook === c) i < 2 ? cookFire(i + 1) : cookDone(); }, 800);
+  };
+}
+function cookDone() {
+  const { k, z, score } = cook, d = DISHES[k], stars = score >= 8 ? 3 : score >= 5 ? 2 : 1, kind = room.z.kind, first = !stats.dishes[k];
+  stats.dishes[k] = Math.max(stats.dishes[k] || 0, stars); const n = stars * 5 + (first ? 15 : 0); addFu(n); mark('cook'); addHeat(2 * stars); checkAch();
+  const list = kind === 'home' ? me.room.dishes : room.data.dishes; list.push([k, stars]); while (list.length > 6) list.shift();
+  if (kind === 'home') roomChanged();
+  else if (kind === 'player_house') { if (net) net.sendEvent({ type: 'dish', fromId: me.id, from: me.name, targetId: z.key, dish: k, stars }); }
+  else room.refresh(true);
+  const host = room.zones.find(q => q.host && q.kind === 'host');
+  $('#cookTitle').textContent = `${d.name} 上桌啦！`;
+  $('#cookBody').innerHTML = `<img class="th big" src="${thumb('dish_' + k)}" alt=""><p class="q" style="color:var(--gold2);font-size:30px;margin:0">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</p><p class="q">「${d.mean}」</p><p class="note" style="text-align:center">福气 +${n}${first ? '（第一次煮，多送 15）' : ''} · ${room.tablePos ? '已经摆在八仙桌上了' : '家里还没有八仙桌，摆一张就看得到'}</p><div class="row"><button class="btn" id="ckAgain">再煮一道</button><button class="btn gold" data-close>端去给大家吃</button></div>`;
+  $('#ckAgain').onclick = () => openCook(z); bang(4); ding();
+  if (host) setTimeout(() => { host.host.play('jump', 1.2); host.host.say(stars === 3 ? '好香！你可以开餐馆了！' : stars === 2 ? '不错不错，有家的味道。' : '呃……心意最重要，哈哈。', 3200); }, 700);
+}
+function eatDish(z) {
+  const list = room.data.dishes; if (!list.length) return toast('桌上还没有年菜，去灶台煮一道吧'); const [k, s] = rand(list), d = DISHES[k];
+  player.faceTo(z.at.x, z.at.z); player.play('throw', .6); tone(990, .1, .15); setTimeout(() => { player.say(`${d.name}${s === 3 ? '，太好吃了！' : s === 2 ? '，好吃！' : '……嗯，很特别。'}`, 3000); toast(`「${d.mean}」`); }, 450);
+  const id = 'dish_' + z.key; daily[id] = (daily[id] || 0) + 1; if (daily[id] <= 5) addFu(2); mark('eat');
+}
+function louSang(z) {
+  const all = [player, ...room.zones.filter(q => q.host && (q.kind === 'host' || q.kind === 'family')).map(q => q.host), ...[...remoteMap.values()].filter(p => p.where === myWhere()).map(p => p.chara)];
+  const yell = ['捞起！捞起！', '风生水起！', '步步高升！', '大吉大利！', 'Huat ah！'], top = z.at.clone().add(new THREE.Vector3(0, 1.2, 0)); player.faceTo(z.at.x, z.at.z);
+  for (let i = 0; i < 5; i++) setTimeout(() => { if (!room) return; all.forEach((c, j) => { c.play('hit', .8); if (i % all.length === j || i === 4) c.say(yell[i], 1100); }); burst(top, ['#ff8a1a', '#5aa83a', '#ff6f8a', '#ffd34a', '#ffffff'], 45, 3 + i * .4, .22, 1.1, -6); drum(2); ding(); }, i * 750);
+  setTimeout(() => { const k = 'lou_' + z.key; addFu(daily[k] ? 2 : 18); daily[k] = 1; mark('lousang'); toast('捞得越高，今年越旺！'); }, 4000);
+}
+
+// ===================== 问话 =====================
+let talkLeft = null;
+function openTalk(z) {
+  const id = z.h.id, base = id.replace('_fam', ''), special = id === base ? TALK_SPECIAL[id] || [] : [];
+  if (z.host) faceEachOther(z);
+  const pick = TALKS.map((t, i) => [Math.random(), t, i]).sort((a, b) => a[0] - b[0]).slice(0, 4);
+  $('#qWho').textContent = `💬 和${z.h.name}聊聊`; $('#qText').textContent = '想问什么？';
+  $('#qOpts').innerHTML = pick.map(([, t], i) => `<button class="btn choice" data-i="${i}">${esc(t.q)}</button>`).join('') + '<button class="btn" data-no style="width:100%;margin-top:10px">先不聊了</button>';
+  $('#qOpts').querySelector('[data-no]').onclick = () => $('#qModal').hidden = true;
+  $('#qOpts').querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+    const [, t, idx] = pick[+b.dataset.i], ans = special[idx] || rand(t.a); $('#qModal').hidden = true; player.say(t.q, 2600);
+    setTimeout(() => { z.host.play('wave', 1.2); z.host.say(ans, 4200); tone(660, .06, .15); }, 1400);
+    const k = 'talk_' + id; daily[k] = (daily[k] || 0) + 1; if (daily[k] <= 5) addFu(2); mark('talk'); recordVisit(z.h, '聊天'); stats.talks++; checkAch();
+    // 对方反问你
+    setTimeout(() => {
+      if (anyModal() || !z.host.root.parent) return; const [bq, opts] = t.back;
+      z.host.say(bq, 5000); $('#qWho').textContent = `${z.h.name}问你：`; $('#qText').textContent = bq;
+      $('#qOpts').innerHTML = opts.map((o, i) => `<button class="btn choice" data-i="${i}">${esc(o[0])}</button>`).join('');
+      $('#qOpts').querySelectorAll('button').forEach(b2 => b2.onclick = () => { const o = opts[+b2.dataset.i]; $('#qModal').hidden = true; player.say(o[0], 2600); setTimeout(() => { z.host.play('jump', 1); z.host.say(o[1], 3600); ding(); }, 1300); });
+      $('#qModal').hidden = false;
+    }, 4600);
+  });
+  $('#qModal').hidden = false;
+}
+// 当面问真人朋友：对方画面会跳出问题，回答会传回来
+function askFriend(rp) {
+  if (!rp || !rp.chara) return; const p = rp.data; player.faceTo(rp.chara.pos.x, rp.chara.pos.z); sideView(rp.chara.pos.x, rp.chara.pos.z);
+  friendForm(`💬 问问 ${p.name}`, '想问什么？', FRIEND_ASKS, '自己打一句……', text => {
+    player.play('wave', 1.2); player.say(text, 3600); addChatLine(me.name, `问 ${p.name}：${text}`); addFu(1); mark('talk'); stats.talks++; checkAch();
+    if (net) net.sendEvent({ type: 'peer_ix', fromId: me.id, from: me.name, toId: p.id, toName: p.name, kind: 'ask', line: text, where: myWhere() });
+  });
+}
+function friendForm(who, q, list, ph, send) {
+  $('#qWho').textContent = who; $('#qText').textContent = q;
+  $('#qOpts').innerHTML = list.map((t, i) => `<button class="btn choice" data-i="${i}">${esc(t)}</button>`).join('') + `<div class="row"><input class="field" maxlength="40" placeholder="${ph}"><button class="btn gold sm" data-send>发送</button></div><button class="btn" data-no style="width:100%;margin-top:10px">算了</button>`;
+  const go = t => { t = String(t || '').trim().slice(0, 40); if (!t) return toast('先写一句话'); $('#qModal').hidden = true; send(t); }, inp = $('#qOpts').querySelector('input');
+  $('#qOpts').querySelectorAll('[data-i]').forEach(b => b.onclick = () => go(list[+b.dataset.i]));
+  $('#qOpts').querySelector('[data-send]').onclick = () => go(inp.value); inp.onkeydown = e => { if (e.key === 'Enter') go(inp.value); };
+  $('#qOpts').querySelector('[data-no]').onclick = () => $('#qModal').hidden = true; $('#qModal').hidden = false;
+}
+function answerFriend(ev) {
+  const line = String(ev.line || '').slice(0, 40), name = String(ev.from || '朋友').slice(0, 12), reply = () => friendForm(`${name} 问你：`, line, FRIEND_REPLIES, '自己回一句……', text => {
+    player.play('wave', 1.2); player.say(text, 3600); addChatLine(me.name, `答 ${name}：${text}`); addFu(1);
+    if (net) net.sendEvent({ type: 'peer_ix', fromId: me.id, from: me.name, toId: ev.fromId, toName: name, kind: 'answer', line: text, where: myWhere() });
+  });
+  ding(); if (askBusy()) { toast(`💬 ${name} 问你：${line}`); if (asksWaiting.length < 3) asksWaiting.push(reply); } else reply();
+}
+// 正在忙的时候收到的问题先排队，忙完再弹出来
+const asksWaiting = [], askBusy = () => anyModal() || editing || fe || onb < 99;
+setInterval(() => { if (asksWaiting.length && !askBusy()) asksWaiting.shift()(); }, 1200);
+function teaFriend(rp) {
+  if (!rp || !rp.chara) return; player.faceTo(rp.chara.pos.x, rp.chara.pos.z); sideView(rp.chara.pos.x, rp.chara.pos.z);
+  player.play('bow', 1.2); player.say(`${rp.data.name}，请喝茶！`); ding(); addFu(2); mark('tea'); flyTea(player.pos, rp.chara.pos);
+  if (net) net.sendEvent({ type: 'peer_ix', fromId: me.id, from: me.name, toId: rp.data.id, toName: rp.data.name, kind: 'tea', where: myWhere() });
+}
+function flyTea(from, to) {
+  const cup = model('cup'); cup.scale.setScalar(1.5); scene.add(cup); const a = from.clone().add(new THREE.Vector3(0, 1, 0)), b = to.clone().add(new THREE.Vector3(0, 1, 0));
+  tween(.9, k => { cup.position.lerpVectors(a, b, k); cup.position.y += Math.sin(k * Math.PI) * .5; }, () => setTimeout(() => scene.remove(cup), 900));
+}
+
+// ===================== 打麻将 =====================
+let mj = null;
+function openMahjong(z) {
+  if (mj) return; closePops();
+  // 主人和家人坐下来，不够人就叫邻居
+  const seats = [], extra = [], at = room.mjPos, taken = new Set([room.z.h.name]);
+  for (const q of room.zones) if (q.host && (q.kind === 'host' || q.kind === 'family') && !q.kid && !q.host.hiddenByState) { seats.push(q.host); taken.add(q.h.name); q.host.mjName = q.h.name; }
+  for (const n of NPCS) if (seats.length < 3 && !taken.has(n.name)) { const c = new Chara(n.avatar, n.name, 'npc'); c.mjName = n.name; seats.push(c); extra.push(c); }
+  const four = [player, ...seats.slice(0, 3)];
+  const back = four.map(c => [c, c.pos.clone(), c.root.rotation.y]);
+  four.forEach((c, i) => { const a = i * Math.PI / 2; c.pos.set(at.x + Math.sin(a) * .98, 0, at.z + Math.cos(a) * .98); c.root.rotation.y = c.targetYaw = a + Math.PI; c.pose = 'sit'; c.sitY = .03; c.speed = 0; });
+  player.out = back[0][1]; path = null; camFocus = at.clone();
+  $('#mjModal').hidden = false; mark('mahjong');
+  mj = new MahjongTable($('#mjBody'), {
+    names: ['你', ...seats.slice(0, 3).map(c => c.mjName)], esc,
+    say: (s, text, quiet) => { if (!quiet) four[s].say(text, 1500); },
+    sound: k => k === 'tile' ? tone(1900, .07, .05, 'square') : tone(740, .12, .2, 'triangle'),
+    onDone: o => {
+      stats.mjPlay++; if (o.seat === 0) { const n = Math.min(188, 8 + o.total * 12); stats.mjWin++; addFu(n); addHeat(3); mj.prize(`赢得 ${n} 福气！`); bang(10); gong(); player.play('jump', 1.2); }
+      else if (o.seat > 0) { addFu(3); mj.prize('输了不扣福气，陪长辈打牌 +3'); four[o.seat].say('哈哈，胡啦！', 2600); } else { addFu(3); mj.prize('大家平分福气 +3'); }
+      saveAll(); checkAch();
+    }
+  });
+  modalClose.mjModal = () => { mj.close(); mj = null; for (const [c, p, ry] of back) { c.pose = ''; if (extra.includes(c)) { c.remove(); continue; } c.pos.copy(p); c.root.rotation.y = c.targetYaw = ry; } player.out = null; camFocus = null; };
+}
+
+// ===================== 放 10 下鞭炮：着火！ =====================
+const FIRE_AT = 10, fireCnt = {}, fires = new Map();
+const flameGeo = new THREE.LatheGeometry([[0, 0], [.3, .06], [.4, .28], [.33, .6], [.16, .95], [0, 1.3]].map(p => new THREE.Vector2(...p)), 9);
+function countCracker(z) {
+  if (!z.house || fires.has(z.key)) return; const n = fireCnt[z.key] = (fireCnt[z.key] || 0) + 1, left = FIRE_AT - n;
+  if (left > 0) { if (left <= 5) toast(`🧨 第 ${n} 下！再放 ${left} 下就要着火啦`); return; }
+  fireCnt[z.key] = 0; startFire(z); if (net) net.sendEvent({ type: 'fire', fromId: me.id, from: me.name, targetId: z.key });
+}
+function startFire(z, fromRemote) {
+  if (fires.has(z.key) || !z.house) return; const g = new THREE.Group(), fl = [];
+  for (const [x, y, zz, s] of [[-1.6, .3, 3.3, 1], [1.5, .3, 3.3, 1.1], [0, .3, 3.1, .8], [-2.3, 4.5, 4.3, 1.1], [2.3, 4.5, 4.3, 1.2], [0, 6.9, 3.6, 1.5], [-2, 7.3, 2.6, 1.3], [2.1, 7.3, 2.6, 1.4]]) {
+    const f = new THREE.Group(); f.position.set(x, y, zz); f.userData = { s, p: Math.random() * 9 };
+    [['#ff3b1a', 1], ['#ff8a1a', .72], ['#ffe27a', .42]].forEach(([c, k], i) => { const m = new THREE.Mesh(flameGeo, B(c)); m.scale.setScalar(k); m.position.z = i * .16; f.add(m); }); g.add(f); fl.push(f);
+  }
+  z.house.add(g); const f = { z, g, fl, hp: 100, t: 0, smoke: 0 }; fires.set(z.key, f); gong(); buzz([80, 60, 80, 60, 160]);
+  banner(`🔥 ${z.h.name}家着火啦！快去泼水！`, z.key, 7000); if (z.host && !z.host.hiddenByState) z.host.say('着火啦！！快救火！！', 4000);
+  if (!fromRemote) player.say('糟糕，放太多了！', 2600); if (z.key === me.id && fromRemote) toast('🔥 你家着火了，快回来！');
+  if (curZone === z) renderActs();
+}
+function splash(z) {
+  const f = fires.get(z.key); if (!f) return; const c = z.house.position; player.faceTo(c.x, c.z); player.play('throw', .45); throwWater(player.pos, z); hurtFire(z.key, 9, true);
+  if (net) net.sendEvent({ type: 'splash', fromId: me.id, from: me.name, targetId: z.key });
+}
+function throwWater(from, z) {
+  const a = from.clone().add(new THREE.Vector3(0, 1.3, 0)), b = z.toW((Math.random() - .5) * 4, 2.6); b.y = 1 + Math.random() * 3.4; tone(300 + Math.random() * 200, .1, .25, 'triangle');
+  for (let i = 0; i < 9; i++) { const d = mesh(new THREE.SphereGeometry(.09 + Math.random() * .08, 7, 5), B('#8fd8ff'), 0, 0, 0, false), o = new THREE.Vector3().randomDirection().multiplyScalar(.5); scene.add(d); tween(.4 + Math.random() * .2, k => { d.position.lerpVectors(a, b, k).addScaledVector(o, k); d.position.y += Math.sin(k * Math.PI) * 1.1; }, () => scene.remove(d)); }
+  setTimeout(() => burst(b, ['#ffffff', '#cfefff'], 24, 1.8, .55, .9, 1), 480);
+}
+function hurtFire(key, n, me_) { const f = fires.get(key); if (!f) return; f.hp -= n; if (me_) f.helped = true; if (f.hp <= 0) endFire(f); }
+function endFire(f, late) {
+  if (!fires.delete(f.z.key)) return; f.z.house.remove(f.g); const p = f.z.house.position.clone(); ding(); bang(3);
+  for (let i = 0; i < 4; i++) setTimeout(() => burst(p.clone().add(new THREE.Vector3((Math.random() - .5) * 4, 3 + Math.random() * 2, 0)), ['#ffffff', '#d8d0c8'], 40, 1.6, 1, 1.8, 1.5), i * 180);
+  if (f.z.host && !f.z.host.hiddenByState) setTimeout(() => { f.z.host.play('jump', 1.2); f.z.host.say(late ? '还好邻居们都来帮忙！' : '火灭了！越烧越旺，今年一定发！', 3600); }, 500);
+  if (f.helped) { stats.fire++; addFu(20); addHeat(5); toast('🪣 火扑灭了，房子没事！福气 +20'); checkAch(); } else toast(late ? '🪣 邻居们一起把火扑灭了，房子没事' : '🪣 火扑灭了');
+  if (curZone === f.z) renderActs();
+}
+function updateFires(dt) {
+  for (const f of [...fires.values()]) {
+    f.t += dt; const k = .35 + .65 * f.hp / 100;
+    f.fl.forEach(o => { const u = o.userData, w = Math.sin(T * 11 + u.p) * .14 + Math.sin(T * 17 + u.p * 2) * .1; o.scale.set(u.s * k * (1 - w * .5), u.s * k * (1.15 + w), u.s * k * (1 - w * .5)); o.rotation.z = Math.sin(T * 5 + u.p) * .12; });
+    f.smoke -= dt; if (f.smoke <= 0) { f.smoke = .55; const p = f.z.house.position; burst(new THREE.Vector3(p.x + (Math.random() - .5) * 3, 7.6, p.z + (Math.random() - .5) * 2), ['#ff8a1a', '#ffd36b', '#8a6a5a'], 14, 1.1, .5, 1.5, 2.2); if (!room && player.pos.distanceTo(p) < 22) tone(90 + Math.random() * 60, .05, .3, 'sawtooth'); }
+    if (f.z.host && !f.z.host.hiddenByState && !f.z.host.action) f.z.host.play('jump', 1.1);
+    if (f.t > 45) endFire(f, true); // 没人救也不会真的烧掉
+  }
+}
+
+// ===================== 带狮上街 =====================
+const lionWalks = new Map(); // 谁在带狮 → { l, lead, trail, t, met }
+const LION_TIME = 90;
+function startLionWalk(id, lead) {
+  if (lionWalks.has(id)) return; const l = makeLion(); scene.add(l.g); l.g.position.set(7.5, .62, -17.8);
+  lionWalks.set(id, { l, lead, trail: [], t: 0, met: new Set(), jump: 0, beat: 0 }); lion.g.visible = false;
+}
+function endLionWalk(id) { const w = lionWalks.get(id); if (!w) return; burst(w.l.g.position.clone().add(new THREE.Vector3(0, 1, 0)), ['#ffd36b', '#ff3b3b'], 50, 3, .45, 1.2, -1); scene.remove(w.l.g); lionWalks.delete(id); if (!lionWalks.size) lion.g.visible = true; }
+function leadLion() {
+  if (lion.t > 0) return; if (lionWalks.has(me.id)) return stopLion();
+  startLionWalk(me.id, player); drum(16); gong(); player.play('jump', 1.2); player.say('舞狮上街咯！跟我来！', 2600); toast('🦁 狮子跟着你走！经过每家门口都会采青送福'); if (net) net.sendEvent({ type: 'lion_walk', on: true, fromId: me.id, from: me.name });
+  $('#lionBar').hidden = false; document.body.classList.add('lionwalk'); closePops(); renderActs(); camYawTarget = null; camFocus = null;
+}
+function stopLion() {
+  const w = lionWalks.get(me.id); if (!w) return; const n = w.met.size; endLionWalk(me.id); $('#lionBar').hidden = true; document.body.classList.remove('lionwalk'); if (net) net.sendEvent({ type: 'lion_walk', on: false, fromId: me.id, from: me.name });
+  stats.lion++; daily.lion++; mark('lion'); addHeat(3 + n); const fu = Math.round((5 + n * 3) * boost('lion') * pfx('party')); addFu(fu); toast(`🦁 收狮！给 ${n} 户人家送了福，福气 +${fu}`); saveAll(); checkAch(); renderActs();
+}
+$('#lionStop').onclick = stopLion;
+function updateLionWalks(dt) {
+  for (const [id, w] of lionWalks) {
+    const { l } = w, mine = id === me.id; w.t += dt; l.g.visible = mine ? !room : !room && w.lead.root.visible;
+    if (!w.lead.root.parent) { endLionWalk(id); continue; } // 对方离开了
+    if (mine && room) continue; // 进屋时狮子在门口等
+    const lead = w.lead.pos, p = l.g.position, end = w.trail[w.trail.length - 1];
+    if (lead.x < 100 && (!end || Math.hypot(lead.x - end.x, lead.z - end.z) > .4)) w.trail.push({ x: lead.x, z: lead.z }); // 踩着带头人的脚印走，就不会穿墙
+    let mv = 0; const dl = Math.hypot(lead.x - p.x, lead.z - p.z);
+    if (w.trail.length && dl > 2.5) { const g = w.trail[0], dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz); if (d < .3) w.trail.shift(); else { mv = Math.min(d, (dl > 7 ? 9 : dl > 3.4 ? 5.4 : 3.4) * dt); p.x += dx / d * mv; p.z += dz / d * mv; l.g.rotation.y += angDiff(l.g.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 8); } }
+    else l.g.rotation.y += angDiff(l.g.rotation.y, Math.atan2(lead.x - p.x, lead.z - p.z)) * Math.min(1, dt * 4);
+    if (dl < 2.4) w.trail.length = 0;
+    const go = mv > .001; w.jump -= dt;
+    const base = Math.max(0, .62 * (1 - w.t * 1.2)); p.y = base + (w.jump > 0 ? Math.abs(Math.sin(w.jump * 5)) * .7 : go ? Math.abs(Math.sin(T * 9)) * .1 : 0);
+    animLion(l, go ? 1 : .35, w.jump > 0);
+    if (Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < 25 && (w.beat -= dt) <= 0) { w.beat = 2.75; if (!room) drum(12); }
+    for (const z of zones) if (z.house && !w.met.has(z.key) && Math.hypot(z.pos.x - p.x, z.pos.z - p.z) < 6.5) greetHouse(w, z, mine);
+    if (mine) { $('#lionTime').textContent = `🦁 带狮上街 · 送福 ${w.met.size} 户 · ${Math.max(0, Math.ceil(LION_TIME - w.t))} 秒`; if (w.t > LION_TIME) stopLion(); } else if (w.t > LION_TIME + 10) endLionWalk(id);
+  }
+}
+function greetHouse(w, z, mine) { // 采青：狮子跳起来咬生菜，撒福
+  w.met.add(z.key); w.jump = 1.3; const c = model('lettuce'), p = w.l.g.position, a = z.toW(0, 4.6); a.y = 3.1; scene.add(c);
+  tween(.9, k => { c.position.set(a.x + (p.x - a.x) * k, a.y + Math.sin(k * Math.PI) * .8 - k * 1.2, a.z + (p.z - a.z) * k); c.rotation.y = k * 5; }, () => { scene.remove(c); burst(p.clone().add(new THREE.Vector3(0, 1.6, 0)), ['#7cc04a', '#ffd36b', '#ff3b3b'], 50, 3.4, .4, 1.2, -3); });
+  if (z.host && !z.host.hiddenByState) { z.host.play('jump', 1.4); z.host.say(rand(['狮子来啦！采青采青！', '恭喜发财，生生猛猛！', '好旺啊！红包拿去！'])); }
+  if (mine) { addFu(3); ding(); }
+}
+function animLion(l, amt, jump) {
+  l.head.rotation.x = Math.sin(T * 7) * .22 * amt + (jump ? -.35 : 0); l.head.rotation.y = Math.sin(T * 3.1) * .3 * amt; l.head.position.y = 1.05 + Math.sin(T * 9) * .06 * amt; l.body.rotation.y = Math.sin(T * 5) * .05 * amt;
+  l.legs.forEach((g, i) => g.rotation.x = Math.sin(T * 11 + (i % 3 ? Math.PI : 0)) * .55 * amt);
 }
 
 // ===================== 春节生活循环：把系统连起来 =====================
@@ -2229,6 +2502,8 @@ function openColl() {
     ['🏠 家具', SHOP.filter(i => i.cat === '家园').map(i => ({ ic: i.icon, name: i.name, ok: owns(i.id) }))],
     ['👵 人物', COLL_NPC.map(n => ({ ic: '👤', name: n, ok: coll.npc.includes(n) }))],
     ['🎋 签文', QIAN.map(q => ({ ic: '🎋', name: q[1], ok: coll.qian.includes(q[1]) }))],
+    ['🍳 年菜', Object.entries(DISHES).map(([k, d]) => ({ ic: '🍲', name: d.name, ok: !!stats.dishes[k] }))],
+    ['⛩ 神明', Object.entries(GODS).map(([k, g]) => ({ ic: '⛩', name: g.name, ok: stats.gods.includes(k) }))],
     ['🎆 春节事件', COLL_EVENTS.map(([k, ic, n]) => ({ ic, name: n, ok: coll.events.includes(k) }))]
   ];
   const all = groups.flatMap(g => g[1]), got = all.filter(i => i.ok).length;
@@ -2453,7 +2728,7 @@ function updateEvents(dt) {
   }
   if (parade) {
     parade.t += dt; const l = parade.l, z = maxZ - parade.t * 2.2;
-    l.g.position.set(Math.sin(parade.t * 1.3) * 1.2, Math.abs(Math.sin(T * 7)) * .3, z); l.head.rotation.x = Math.sin(T * 9) * .3;
+    l.g.position.set(Math.sin(parade.t * 1.3) * 1.2, Math.abs(Math.sin(T * 7)) * .3, z); animLion(l, 1);
     if (!parade.got && l.g.position.distanceTo(player.pos) < 3) { parade.got = true; const n = Math.round(15 * boost('lion') * pfx('party')); addFu(n); addHeat(5); mark('parade'); player.say(`舞狮送福！+${n}`); burst(l.g.position.clone().add(new THREE.Vector3(0, 2, 0)), rand(FW), 50, 3, .45, 1.2); grant('dec_lionstatue', '跟上了舞狮队'); }
     if (z < -22) { scene.remove(l.g); parade = null; }
   }
@@ -2697,7 +2972,7 @@ $('#wizQuickJoin').onclick = () => finishWelcome(false);
 function onArrive(z) {
   if (onb === 1 && z.key === 'waipo') { faceEachOther(z); z.greeted = true; z.host.play('wave', 1.6); z.host.say('乖孙来啦！快给外婆拜个年～', 3000); setOnb(2); }
   if (onb === 3 && z.key === 'temple') setOnb(4);
-  if (onb === 6 && z.kind === 'home') setTimeout(() => enterHouse(z), 400);
+  if ((onb === 6 || pendingFurn) && z.kind === 'home') setTimeout(() => enterHouse(z), 400);
 }
 
 // ===================== 今日故事卡（左上角） =====================
@@ -2730,7 +3005,7 @@ function renderEditor() {
 }
 $('#optRows').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; draft[b.dataset.k] = b.dataset.v; player.setAvatar(draft, null); renderEditor(); player.play('wave', 1); });
 $('#randomBtn').onclick = () => { draft = randomAvatar(); player.setAvatar(draft, null); renderEditor(); player.play('jump', 1); };
-function openEditor() { closePops(); draft = { ...me.avatar }; editing = true; path = null; $('#nameInput').value = me.name; renderEditor(); player.setAvatar(draft, null); $('#editorModal').hidden = false; document.body.classList.add('editing'); renderActs(); }
+function openEditor() { closePops(); draft = { cloth: 'tang', ...me.avatar }; editing = true; path = null; $('#nameInput').value = me.name; renderEditor(); player.setAvatar(draft, null); $('#editorModal').hidden = false; document.body.classList.add('editing'); renderActs(); }
 function closeEditor() { editing = false; $('#editorModal').hidden = true; document.body.classList.remove('editing'); refreshPlayer(); renderActs(); }
 $('#editorClose').onclick = closeEditor;
 $('#saveBtn').onclick = () => {
@@ -3056,6 +3331,7 @@ function initMultiplayer() {
       ry: player.root.rotation.y,
       sp: player.speed || 0,
       where: myWhere(),
+      pose: player.pose,
       house: myHouseRecord()
     }),
     onStatus: st => {
@@ -3076,7 +3352,7 @@ function initMultiplayer() {
         }
       }
       renderActs();
-      if (room) room.refreshWishWall();
+      if (room) { room.refreshWishWall(); if (!fe) room.refresh(); }
       if (!$('#villageModal').hidden && villageTab === 'houses') renderVillageModal();
     },
     onPlayers: list => {
@@ -3095,7 +3371,7 @@ function initMultiplayer() {
           remoteMap.set(p.id, rp);
           addChatLine(p.name, '来到了拜年村！', true);
         } else {
-          rp.data = p;
+          rp.data = p; rp.chara.pose = p.pose === 'sit' ? 'sit' : '';
           rp.tx = p.x || 0; rp.tz = p.z || 0; rp.tryaw = p.ry || 0; rp.where = p.where || 'street';
           rp.zone.title = `🟢 村民 · ${p.name}`;
           if (rp.avatarSig !== sig && p.avatar) { rp.chara.setAvatar(p.avatar, p.suit || null); rp.avatarSig = sig; }
@@ -3128,16 +3404,23 @@ function initMultiplayer() {
           bang(8); for (let i = 0; i < 3; i++) setTimeout(() => burst(pos.clone().add(new THREE.Vector3(Math.random() - .5, .2, Math.random() - .5)), ['#ff3b3b', '#ffd36b', '#ffffff'], 35, 3, .35, .7, -4), i * 120);
         }
         if (ev.targetId === me.id) toast(`🧨 ${ev.from} 在你家门口放鞭炮拜年啦！`);
+      } else if (ev.type === 'feast') {
+        feast.handle(ev, rp && rp.where === 'street' ? rp : null);
       } else if (ev.type === 'peer_ix') {
         if (rp && rp.where === myWhere()) {
           if (ev.kind === 'bai') { rp.chara.play('bow', 1.2); rp.chara.say(`向 ${ev.toName} 拜年：${ev.line || '新年快乐！'}`); }
+          if (ev.kind === 'ask' || ev.kind === 'answer') { rp.chara.play('wave', 1.2); rp.chara.say(String(ev.line || '').slice(0, 40), 3800); }
+          if (ev.kind === 'tea') { rp.chara.play('bow', 1.2); rp.chara.say(`${ev.toName}，请喝茶！`); const to = ev.toId === me.id ? player.pos : remoteMap.get(ev.toId)?.chara.pos; if (to) flyTea(rp.chara.pos, to); }
           if (ev.kind === 'orange') {
             rp.chara.play('throw', .6); rp.chara.say(`送 ${ev.toName} 大橘子 🍊`);
             const targetPos = ev.toId === me.id ? player.pos : (remoteMap.get(ev.toId)?.chara.pos);
             if (targetPos) throwOrangesBetween(rp.chara.pos, targetPos);
           }
         }
-        if (ev.toId === me.id) {
+        if (ev.toId === me.id && ev.kind === 'ask') answerFriend(ev);
+        else if (ev.toId === me.id && ev.kind === 'answer') { ding(); addFu(2); addChatLine(ev.from, `答你：${String(ev.line || '').slice(0, 40)}`); toast(`💬 ${ev.from}：${String(ev.line || '').slice(0, 40)}`); }
+        else if (ev.toId === me.id && ev.kind === 'tea') { ding(); addFu(3); addHeat(5); toast(`🍵 ${ev.from} 给你敬茶！福气 +3`); }
+        else if (ev.toId === me.id) {
           ding(); addFu(2); addHeat(5);
           toast(ev.kind === 'orange' ? `🍊 ${ev.from} 当面送了你一对大吉大利橘子！福气 +2` : `🙏 ${ev.from} 当面向你作揖拜年！福气 +2`);
         }
@@ -3156,6 +3439,14 @@ function initMultiplayer() {
           banner(`🧧 ${ev.from} 给你送了 ${ev.packet.amt} 福气红包！`, null, 7000);
           if (!anyModal()) claimMailboxPackets();
         }
+      } else if (ev.type === 'fire') {
+        const z = zoneBy(ev.targetId); if (z) startFire(z, true);
+      } else if (ev.type === 'splash') {
+        const z = zoneBy(ev.targetId); if (z && fires.has(z.key)) { if (rp && rp.where === 'street') { rp.chara.play('throw', .45); throwWater(rp.chara.pos, z); } hurtFire(z.key, 9); }
+      } else if (ev.type === 'lion_walk' && ev.fromId) {
+        if (!ev.on) endLionWalk(ev.fromId); else if (rp) { startLionWalk(ev.fromId, rp.chara); addChatLine(ev.from, '带着舞狮上街啦！🦁', true); }
+      } else if (ev.type === 'dish' && ev.targetId === me.id && Object.hasOwn(DISHES, ev.dish)) {
+        me.room = cleanRoom({ ...me.room, dishes: [...me.room.dishes, [ev.dish, ev.stars]] }); roomChanged(); addHeat(5); ding(); toast(`🍳 ${ev.from} 在你家煮了「${DISHES[ev.dish].name}」！`);
       } else if (ev.type === 'world_hb') {
         addChatLine(ev.from, `🧧 撒了一个 ${ev.total} 福气的全村红包：「${ev.msg}」`, true);
         showWorldHbBanner(ev);
@@ -3182,16 +3473,17 @@ $('#miniWrap').onclick = () => openVillageModal('houses');
 $('#bHb').onclick = () => { closePops(); openSend(); };
 $('#bReport').onclick = takePhoto;
 $('#bMore').onclick = () => { $('#emotes').hidden = true; $('#moreMenu').hidden = !$('#moreMenu').hidden; setDot('bMore', false); };
-// 摇杆默认收起，点哪里走哪里；想自己走的人打开「自由探索」
-let joyOn = store.get('joyOn', false);
+// 摇杆默认打开；点地面、点人、点房子也一样会走过去。不想要可以在「更多」里收起来
+let joyOn = store.get('joyOn', true);
 const applyJoy = () => { $('#joy').hidden = !joyOn; document.body.classList.toggle('joy-active', joyOn); };
 $('#moreMenu').querySelectorAll('button').forEach(b => b.onclick = () => {
   closePops(); const m = b.dataset.m;
   if (m === 'shop') openShop(); if (m === 'coll') openColl(); if (m === 'friends') openFriends(); if (m === 'archive') openArchive();
   if (m === 'look') openEditor(); if (m === 'ach') openAch(); if (m === 'quiz') openQuiz(); if (m === 'share') openInvite(); if (m === 'wall') openWall();
   if (m === 'emote') { renderEmotes(); $('#emotes').hidden = false; }
-  if (m === 'joy') { joyOn = !joyOn; store.set('joyOn', joyOn); applyJoy(); toast(joyOn ? '🕹 自由探索：左下角摇杆已打开' : '👆 点哪里就走到哪里'); }
-  if (m === 'music') { audio(); toast(toggleMusic() ? '音乐开' : '音乐关'); }
+  if (m === 'joy') { joyOn = !joyOn; store.set('joyOn', joyOn); applyJoy(); toast(joyOn ? '🕹 左下角摇杆已打开' : '👆 摇杆收起来了，点哪里就走到哪里'); }
+  if (m === 'furn') openFurn(); if (m === 'god') openGods();
+  if (m === 'music') { audio(); toast(toggleMusic() ? '🎵 音乐和夜市声音：开' : '🔇 音乐和夜市声音：关'); }
 });
 if (checkin.last !== todayStr() || !daily.storyDone) setDot('bStory', true);
 
@@ -3204,17 +3496,17 @@ function drawMini() {
     const R = room.bounds; mini.fillStyle = 'rgba(185,130,79,.7)'; const [rx, ry] = m(R.x0 - .4, R.z0 - .4); mini.fillRect(rx, ry, (R.x1 - R.x0 + .8) * S, (R.z1 - R.z0 + .8) * S);
     mini.fillStyle = '#5a2a1a'; for (const c of room.colliders) { const [x, y] = m(c.x - c.hx, c.z - c.hz); mini.fillRect(x, y, c.hx * 2 * S, c.hz * 2 * S); }
     mini.font = '22px sans-serif'; mini.textAlign = 'center'; mini.textBaseline = 'middle';
-    for (const z of room.zones) { const [x, y] = m(z.pos.x, z.pos.z); const ic = { exit: '🚪', tv: '📺', table: '🍬', wall: '📜', guest_wall: '📜' }[z.kind]; if (ic) mini.fillText(ic, x, y); }
+    for (const z of room.zones) { const [x, y] = m(z.pos.x, z.pos.z); const ic = { exit: '🚪', tv: '📺', table: '🍬', wall: '📜', guest_wall: '📜', stove: '🍳', mahjong: '🀄', altar: '⛩', drum: '🥁' }[z.kind]; if (ic) mini.fillText(ic, x, y); }
     // 同一客厅内的在线真人光标
     for (const rp of remoteMap.values()) if (rp.where === myWhere()) { const [x, y] = m(rp.chara.pos.x, rp.chara.pos.z); mini.fillStyle = '#2ce68b'; mini.beginPath(); mini.arc(x, y, 7, 0, Math.PI * 2); mini.fill(); }
     mini.save(); mini.translate(W / 2, W / 2); mini.rotate(-player.root.rotation.y + Math.PI); mini.fillStyle = '#ffd36b'; mini.strokeStyle = '#3a0a10'; mini.lineWidth = 3; mini.beginPath(); mini.moveTo(0, -14); mini.lineTo(10, 10); mini.lineTo(0, 5); mini.lineTo(-10, 10); mini.closePath(); mini.fill(); mini.stroke(); mini.restore();
     return;
   }
-  mini.fillStyle = 'rgba(201,165,122,.5)'; const [x0, y0] = m(-4.2, -26); mini.fillRect(x0, y0, 8.4 * S, (maxZ + 30) * S);
+  mini.fillStyle = 'rgba(201,165,122,.6)'; const [x0, y0] = m(-4.2, -26); mini.fillRect(x0, y0, 8.4 * S, (maxZ + 30) * S);
   mini.beginPath(); const [px0, pz0] = m(0, -17); mini.arc(px0, pz0, 10 * S, 0, Math.PI * 2); mini.fill();
   mini.fillStyle = '#a3121f'; for (const c of colliders) { if (c.hx < .5) continue; const [x, y] = m(c.x - c.hx, c.z - c.hz); mini.fillRect(x, y, c.hx * 2 * S, c.hz * 2 * S); }
   mini.font = '20px sans-serif'; mini.textAlign = 'center'; mini.textBaseline = 'middle';
-  for (const z of zones) { const [x, y] = m(z.pos.x, z.pos.z); const ic = { temple: '⛩', lion: '🦁', tree: '🧧', home: '🏠', player_house: '🏡', caishen: '🤑', nian: '🐲' }[z.kind]; if (ic) mini.fillText(ic, x, y); }
+  for (const z of zones) { const [x, y] = m(z.pos.x, z.pos.z); const ic = { temple: '⛩', lion: '🦁', tree: '🧧', feast: '🥢', home: '🏠', player_house: '🏡', caishen: '🤑', nian: '🐲' }[z.kind]; if (ic) mini.fillText(ic, x, y); }
   mini.fillStyle = '#ffd36b'; for (const p of pickups) { const [x, y] = m(p.m.position.x, p.m.position.z); mini.fillRect(x - 3, y - 3, 6, 6); }
   mini.fillStyle = 'rgba(255,255,255,.65)'; for (const w of walkers) { const [x, y] = m(w.pos.x, w.pos.z); mini.fillRect(x - 2.5, y - 2.5, 5, 5); }
   // 街上实时在线真人玩家翡翠光标
@@ -3243,12 +3535,13 @@ function frame(now) {
   const dt = clamp((now - last) / 1000, 0, .05); last = Math.max(last, now); T += dt;
   movePlayer(dt);
   for (const w of walkers) {
-    if (!w.goal) { w.wait -= dt; w.speed = 0; if (w.wait <= 0) w.goal = { x: (Math.random() - .5) * 6, z: -10 + Math.random() * (maxZ + 6) }; }
+    if (!w.goal) { w.wait -= dt; w.speed = 0; if (w.wait <= 0) w.goal = { x: (Math.random() - .5) * 6, z: -12 + Math.random() * (maxZ + 6) }; }
     else { const dx = w.goal.x - w.pos.x, dz = w.goal.z - w.pos.z, d = Math.hypot(dx, dz); if (d < .3) { w.goal = null; w.wait = 1 + Math.random() * 3; } else { w.pos.x += dx / d * 1.4 * dt; w.pos.z += dz / d * 1.4 * dt; w.speed = 1.4; w.targetYaw = Math.atan2(dx, dz); } }
     if (w.pos.distanceTo(player.pos) < 2.2 && T - w.saidAt > 9) { w.saidAt = T; w.say(rand(PASSERBY)); w.faceTo(player.pos.x, player.pos.z); }
   }
   for (const z of zones) if (z.host) {
     const h = z.host;
+    if (h.pose) { h.speed = 0; continue; } // 坐着打麻将
     if (h.gather) { const dx = h.gather.x - h.pos.x, dz = h.gather.z - h.pos.z, d = Math.hypot(dx, dz); if (d > .3) { h.pos.x += dx / d * 3 * dt; h.pos.z += dz / d * 3 * dt; h.speed = 3; h.targetYaw = Math.atan2(dx, dz); } else { h.speed = 0; h.faceTo(0, -16); } continue; }
     if (h.homePos && h.pos.distanceTo(h.homePos) > .3) { const dx = h.homePos.x - h.pos.x, dz = h.homePos.z - h.pos.z, d = Math.hypot(dx, dz); h.pos.x += dx / d * 3 * dt; h.pos.z += dz / d * 3 * dt; h.speed = 3; h.targetYaw = Math.atan2(dx, dz); continue; }
     h.speed = 0;
@@ -3277,12 +3570,12 @@ function frame(now) {
     if (rp.zone) rp.zone.pos.set(rp.chara.pos.x, 0, rp.chara.pos.z);
   }
   for (const c of charas) c.update(dt);
-  updateZones(); updateTweens(dt); updateBursts(dt); updateSmoke(dt); updateEvents(dt); updateNian(dt); updateLanterns();
+  updateZones(); updateTweens(dt); updateBursts(dt); updateSmoke(dt); updateEvents(dt); updateNian(dt); updateLanterns(); updateFires(dt); updateLionWalks(dt); street.g.visible = !room; street.update(dt, T, player.pos, placeLabel); feast.update(dt);
   swingers.forEach((s, i) => s.rotation.z = Math.sin(T * 1.6 + i) * .07);
   // 屋里：小表弟绕着桌子跑，家人看着你；镜头不让转到墙后面
   if (room) {
     const f = room.family;
-    if (f) {
+    if (f && !f.pose) {
       const near = f.pos.distanceTo(player.pos) < 2.2;
       if (f.fz.kid && !near && !f.action) { f.fz.ang += dt * .9; const nx = ROOM_O.x + Math.cos(f.fz.ang) * 2.7, nz = ROOM_O.z + Math.sin(f.fz.ang) * 2.4; f.targetYaw = Math.atan2(nx - f.pos.x, nz - f.pos.z); f.pos.set(nx, 0, nz); f.speed = 2.5; }
       else { f.speed = 0; if (f.pos.distanceTo(player.pos) < 5) f.faceTo(player.pos.x, player.pos.z); }
@@ -3291,39 +3584,50 @@ function frame(now) {
     yaw = clamp(angDiff(0, yaw), -.9, .9); pitch = Math.max(pitch, .42); dist = Math.min(dist, 7);
     if (camYawTarget != null) camYawTarget = clamp(angDiff(0, camYawTarget), -.9, .9);
   }
-  if (lion.t > 0) { lion.t -= dt; const k = T * 7; lion.g.position.y = .62 + Math.abs(Math.sin(k)) * .45; lion.g.rotation.y = Math.sin(T * 2.5) * .7; lion.head.rotation.x = Math.sin(k * 1.3) * .35; lion.head.position.y = 1.05 + Math.sin(k) * .12; if (lion.t <= 0) { lion.g.position.y = .62; lion.g.rotation.y = 0; lion.head.rotation.x = 0; lion.head.position.y = 1.05; } }
+  if (lion.t > 0) { lion.t -= dt; const k = T * 7; lion.g.position.y = .62 + Math.abs(Math.sin(k)) * .45; lion.g.rotation.y = Math.sin(T * 2.5) * .7; lion.head.rotation.x = Math.sin(k * 1.3) * .35; lion.head.position.y = 1.05 + Math.sin(k) * .12; lion.legs.forEach((q, i) => q.rotation.x = Math.sin(k * 1.5 + (i % 3 ? Math.PI : 0)) * .5); if (lion.t <= 0) { lion.legs.forEach(q => q.rotation.x = 0); lion.g.position.y = .62; lion.g.rotation.y = 0; lion.head.rotation.x = 0; lion.head.position.y = 1.05; } }
   else lion.head.rotation.x = Math.sin(T * 1.5) * .06;
   if (tree.t > 0) { tree.t -= dt; tree.g.rotation.z = Math.sin(T * 40) * .04 * tree.t; if (tree.t <= 0) tree.g.rotation.z = 0; }
-  fwTimer -= dt; if (fwTimer <= 0) { fwTimer = (todayTheme()[3] === 'firework' ? 1.2 : 2.5) + Math.random() * 3; skyFirework(); }
-  if (homeFireworks) { homeFwT -= dt; if (homeFwT <= 0) { homeFwT = 4 + Math.random() * 3; const p = homeZone.toW(3.9, 4.4); burst(new THREE.Vector3(p.x, 9 + Math.random() * 3, p.z), rand(FW), 70, 5, .6, 1.5, -2.5); } }
+  fwTimer -= dt; if (fwTimer <= 0) { fwTimer = (todayTheme()[3] === 'firework' ? 1.5 : 5) + Math.random() * 6; if (!room) { skyFirework(); if (Math.random() < .35) setTimeout(() => { if (!room) skyFirework(); }, 350); } }
+  if (homeFireworks) { homeFwT -= dt; if (homeFwT <= 0) { homeFwT = 4 + Math.random() * 3; const p = homeZone.toW(3.2, 5.6); burst(new THREE.Vector3(p.x, 9 + Math.random() * 3, p.z), rand(FW), 70, 5, .6, 1.5, -2.5); } }
   // 随机事件、除夕、推荐（每 0.25 秒）
   slowT -= dt;
   if (slowT <= 0) {
     slowT = .25; updateEve(); renderGuide();
-    if (onb >= 99 && !anyModal() && !nian) { eventTimer -= .25; if (eventTimer <= 0) { eventTimer = 120 + Math.random() * 90; randomEvent(); } }
+    if (onb >= 99 && !anyModal() && !nian && !fe) { eventTimer -= .25; if (eventTimer <= 0) { eventTimer = 120 + Math.random() * 90; randomEvent(); } }
     if (todayTheme()[3] === 'caishen' && !caishen && onb >= 99) spawnCaishen(9e9);
     drawMini();
   }
   // 镜头
   if (camYawTarget != null) { yaw += angDiff(yaw, camYawTarget) * Math.min(1, dt * 3); if (Math.abs(angDiff(yaw, camYawTarget)) < .01) camYawTarget = null; }
-  camTarget.set(player.pos.x, 1.2, player.pos.z);
+  camTarget.set(player.pos.x, room ? 1.2 : 1.55, player.pos.z);
+  if (feast.seat && !room) { const [tx, tz] = street.tableAt[feast.seat.t]; camTarget.set(tx * .7 + player.pos.x * .3, 1.25 + feast.look * 2.9, tz * .7 + player.pos.z * .3); }
   if (camFocus) camTarget.lerp(tmp.set(camFocus.x, 1.2, camFocus.z), .5);
   let desired; const ry = player.root.rotation.y;
-  if (editing) { desired = new THREE.Vector3(player.pos.x + Math.sin(ry) * 4.6, 1.0, player.pos.z + Math.cos(ry) * 4.6); camTarget.set(player.pos.x, -.15, player.pos.z); }
+  if (fe) { const t = Math.tan(camera.fov * Math.PI / 360), d = Math.max(7.2 / t, 7.6 / (t * camera.aspect)); camTarget.set(ROOM_O.x, 0, ROOM_O.z + (camera.aspect < 1 ? 1.5 : 1.7)); desired = new THREE.Vector3(camTarget.x, d * .93, camTarget.z + d * .37); }
+  else if (editing) { desired = new THREE.Vector3(player.pos.x + Math.sin(ry) * 4.6, 1.0, player.pos.z + Math.cos(ry) * 4.6); camTarget.set(player.pos.x, -.15, player.pos.z); }
   else if (photoMode) { const pd = camera.aspect < 1 ? 6.2 : 4; desired = new THREE.Vector3(player.pos.x + Math.sin(ry) * pd, 1.7, player.pos.z + Math.cos(ry) * pd); camTarget.set(player.pos.x, 1.0, player.pos.z); } // 竖屏照片会裁成正方形，所以退远一点
   else desired = new THREE.Vector3(camTarget.x + Math.sin(yaw) * dist * Math.cos(pitch), camTarget.y + dist * Math.sin(pitch), camTarget.z + Math.cos(yaw) * dist * Math.cos(pitch));
+  if (feast.seat && !room) desired.y -= feast.look * 3.7; // 抬头看烟花：视线往上，镜头留在桌边
+  if (!room && !editing && !photoMode && !fe) { // 街两边是摊子和店屋：镜头碰到就往前收、往上抬，不钻进去
+    if (camTarget.x < -5 && camTarget.z < -8 && desired.z > -8.2) { desired.x += (-4.4 - desired.x) * clamp((desired.z + 8.2) / 3, 0, 1); desired.z = Math.min(desired.z, desired.x < -5 ? -8.2 : desired.z); } // 圆桌在店屋后面：镜头从街上看过来
+    const limX = desired.z > -13 && !(desired.x < 0 && desired.z < -8) ? 4.9 : 16, ox = desired.x - camTarget.x, oz = desired.z - camTarget.z; let k = 1;
+    if (Math.abs(desired.x) > limX && ox * desired.x > 0) k = Math.min(k, (limX * Math.sign(desired.x) - camTarget.x) / ox);
+    if (desired.z > maxZ + 2.4 && oz > 0) k = Math.min(k, (maxZ + 2.4 - camTarget.z) / oz);
+    if (k < 1) { k = Math.max(.32, k); desired.set(camTarget.x + ox * k, desired.y + (1 - k) * 1.6, camTarget.z + oz * k); }
+  }
   if (firstFrame) { camera.position.copy(desired); firstFrame = false; } else camera.position.lerp(desired, 1 - Math.exp(-dt * (photoMode ? 12 : 8)));
   camera.lookAt(camTarget);
   sun.position.set(player.pos.x - 12, 22, player.pos.z + 10); sun.target.position.copy(player.pos);
   for (const c of charas) {
     if (c.hiddenByState) { c.root.visible = false; c.tag.style.visibility = 'hidden'; c.bub.style.visibility = 'hidden'; continue; }
-    placeLabel(c.tag, c.pos, 2.05); placeLabel(c.bub, c.pos, 2.4);
+    if (fe) { c.tag.style.visibility = c.bub.style.visibility = 'hidden'; continue; }
+    placeLabel(c.tag, c.pos, 2.15); placeLabel(c.bub, c.pos, 2.5);
   }
   // 拍照时：挡在镜头和你中间的人先藏起来
   for (const c of charas) {
     if (c === player) continue;
     if (c.hiddenByState) { c.root.visible = false; continue; }
-    let vis = true;
+    let vis = !(feast.seat && !room && !c.dining && c.pos.distanceToSquared(camera.position) < 14); // 坐着时，路过镜头前的人不挡画面
     if (photoMode) {
       const ax = camera.position.x, az = camera.position.z, bx = player.pos.x - ax, bz = player.pos.z - az, L2 = bx * bx + bz * bz || 1;
       const k = ((c.pos.x - ax) * bx + (c.pos.z - az) * bz) / L2;
@@ -3345,7 +3649,7 @@ requestAnimationFrame(frame);
 setTimeout(() => { $('#loading').style.opacity = 0; setTimeout(() => $('#loading').remove(), 600); }, 500);
 document.body.classList.toggle('onb', onb < 99);
 // 新手流程中途离开：已经拿过外婆的红包就从求签继续，否则从头
-const startOnb = () => { if (onb < 99) setOnb(onb === 0 ? 0 : onb <= 2 ? 1 : onb <= 4 ? 3 : 6); else if (!joyOn && !store.get('tapHint')) { store.set('tapHint', 1); toast('👆 点哪里就走到哪里，点人或房子会自动走过去'); } };
+const startOnb = () => { if (onb < 99) setOnb(onb === 0 ? 0 : onb <= 2 ? 1 : onb <= 4 ? 3 : 6); else if (!store.get('tapHint')) { store.set('tapHint', 1); toast(joyOn ? '🕹 推左下角摇杆走路，点人或房子会自动走过去' : '👆 点哪里就走到哪里，点人或房子会自动走过去'); } };
 // 打开游戏时按顺序弹：红包链接 → 拜访卡 → 上次之后谁来过 → 欢迎回来 / 春节结束 → 新手
 const queue = [];
 if (pendingPacket) queue.push(next => showRecv(pendingPacket, next));
@@ -3372,7 +3676,7 @@ queue.push(() => startOnb());
 const runQueue = () => { const f = queue.shift(); if (f) f(runQueue); };
 setTimeout(runQueue, 900);
 // ?debug=1：测试用。step(秒) 可以在画面隐藏时手动推进游戏
-if (params.has('debug')) window.__bn = { player, zones, camera, get cam() { return { yaw, pitch, dist, camYawTarget, camFocus, photoMode, editing }; }, get path() { return path; }, goTo, zoneBy, get onb() { return onb; }, get fu() { return me.fu; }, step(s) { for (let i = 0; i < s * 30; i++) frame(last + 1000 / 30); }, randomEvent, spawnCaishen, openShop, buy, openHome, takePhoto, openQuiz, openAch, openSend, showRecv, get daily() { return daily; }, behindView, hitNian, get nian() { return nian; }, enterHouse, exitRoom, get room() { return room; }, get curZone() { return curZone; }, mark, addHeat, grant, openVisitCard, showVisitCard, openFriends, openColl, openArchive, renderDaily, get heat() { return heat; }, get coll() { return coll; }, recordVisit, get myVisits() { return myVisits; }, todayStory, stepDone, eveSecondsLeft };
+if (params.has('debug')) window.__bn = { feastSky, glyphOf, feast, skyFirework, setYaw: v => { yaw = v; camYawTarget = null; firstFrame = true; }, street, amb, colliders, renderHouseExterior, openFurn, openGods, openCook, openMahjong, get mj() { return mj; }, get fe() { return fe; }, me, stats, inv, scene, renderer, fires, lionWalks, leadLion, remoteMap, actsFor, furnFits, itemsOf, blocked, get net() { return net; }, player, zones, camera, get cam() { return { yaw, pitch, dist, camYawTarget, camFocus, photoMode, editing }; }, get path() { return path; }, goTo, zoneBy, get onb() { return onb; }, get fu() { return me.fu; }, step(s) { for (let i = 0; i < s * 30; i++) frame(last + 1000 / 30); }, randomEvent, spawnCaishen, openShop, buy, openHome, takePhoto, openQuiz, openAch, openSend, showRecv, get daily() { return daily; }, behindView, hitNian, get nian() { return nian; }, enterHouse, exitRoom, get room() { return room; }, get curZone() { return curZone; }, mark, addHeat, grant, openVisitCard, showVisitCard, openFriends, openColl, openArchive, renderDaily, get heat() { return heat; }, get coll() { return coll; }, recordVisit, get myVisits() { return myVisits; }, todayStory, stepDone, eveSecondsLeft };
 if (params.has('nian') || params.has('eve')) setTimeout(() => toast(params.has('eve') ? '预览模式：从 23:40 快进，约 2 分钟后跨年' : '预览模式：年兽现在就来'), 1200);
 </script>
 </body>

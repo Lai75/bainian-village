@@ -369,6 +369,7 @@ export class VillageNet {
       ry: +(m.ry || 0).toFixed(3),
       sp: +(m.sp || 0).toFixed(2),
       where: m.where || 'street',
+      pose: m.pose || '',
       lot: m.house ? m.house.lot : 0,
       ts: Date.now()
     };
