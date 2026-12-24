@@ -1,5 +1,17 @@
 // 客厅、年菜、神明、问话的内容表。改内容改这里，玩法在 index.html
 
+// 人物外观选项：第一个是默认
+export const OPT = {
+  skin: ['#ffe0c4', '#f6c9a0', '#e0a878', '#b07a4f'],
+  hair: [['short', '短发'], ['buns', '丸子头'], ['long', '长发'], ['cap', '瓜皮帽'], ['braid', '双辫子'], ['curly', '卷卷头']],
+  hairColor: ['#2b1d16', '#6b3f24', '#c08a2a', '#9a1b2a', '#d8d8d8'],
+  eyes: [['dot', '豆豆眼'], ['happy', '笑眯眯'], ['big', '大眼睛']],
+  mouth: [['smile', '微笑'], ['open', '哈哈'], ['cat', '猫猫嘴']],
+  outfit: ['#c8102e', '#e8b33b', '#1f7a6d', '#e86a92', '#2f5fb3', '#7b3fa0'],
+  cloth: [['tang', '唐装'], ['qipao', '旗袍裙'], ['vest', '毛边棉袄']],
+  acc: [['none', '无'], ['shades', '墨镜'], ['glasses', '圆眼镜'], ['flower', '小花'], ['scarf', '红围巾']]
+};
+
 // 客厅半宽 / 半深（和 tools/blender/home.py 里的 HW HD 一致）
 export const ROOM = { hw: 7, hd: 5.5 };
 

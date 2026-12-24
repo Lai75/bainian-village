@@ -514,7 +514,8 @@ import { Street, STALLS, makeShop } from './js/street.js';
 import { Feast } from './js/feast.js';
 import { Ambience } from './js/ambience.js';
 import { MahjongRoom, noteTable, openTables, tableAt } from './js/mahjong-room.js';
-import { ROOM, FURN, DEFAULT_ITEMS, NPC_ROOMS, DISHES, COOK_STEPS, GODS, MAX_GODS, TALKS, TALK_SPECIAL, FRIEND_ASKS, FRIEND_REPLIES, cleanRoom } from './js/home-data.js';
+import { cleanFriend, cleanId, cleanLinkPacket, cleanLot, cleanVisit, cleanVisitLog } from './js/clean.js';
+import { OPT, ROOM, FURN, DEFAULT_ITEMS, NPC_ROOMS, DISHES, COOK_STEPS, GODS, MAX_GODS, TALKS, TALK_SPECIAL, FRIEND_ASKS, FRIEND_REPLIES, cleanRoom } from './js/home-data.js';
 
 // ===================== 工具 =====================
 const $ = s => document.querySelector(s);
@@ -573,16 +574,6 @@ addEventListener('pointerup', wakeSound); addEventListener('keydown', wakeSound)
 document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
 
 // ===================== 内容 =====================
-const OPT = {
-  skin: ['#ffe0c4', '#f6c9a0', '#e0a878', '#b07a4f'],
-  hair: [['short', '短发'], ['buns', '丸子头'], ['long', '长发'], ['cap', '瓜皮帽'], ['braid', '双辫子'], ['curly', '卷卷头']],
-  hairColor: ['#2b1d16', '#6b3f24', '#c08a2a', '#9a1b2a', '#d8d8d8'],
-  eyes: [['dot', '豆豆眼'], ['happy', '笑眯眯'], ['big', '大眼睛']],
-  mouth: [['smile', '微笑'], ['open', '哈哈'], ['cat', '猫猫嘴']],
-  outfit: ['#c8102e', '#e8b33b', '#1f7a6d', '#e86a92', '#2f5fb3', '#7b3fa0'],
-  cloth: [['tang', '唐装'], ['qipao', '旗袍裙'], ['vest', '毛边棉袄']],
-  acc: [['none', '无'], ['shades', '墨镜'], ['glasses', '圆眼镜'], ['flower', '小花'], ['scarf', '红围巾']]
-};
 const ROWS = [['skin', '脸色', 1], ['hair', '发型', 0], ['hairColor', '发色', 1], ['eyes', '眼睛', 0], ['mouth', '嘴巴', 0], ['cloth', '款式', 0], ['outfit', '衣服', 1], ['acc', '配件', 0]];
 const val = x => Array.isArray(x) ? x[0] : x;
 const randomAvatar = () => Object.fromEntries(ROWS.map(([k]) => [k, val(rand(OPT[k]))]));
@@ -743,12 +734,12 @@ if (!me) {
   me = { id: rid(), name: nm, avatar: randomAvatar(), couplet: cpl, fu: 88, createdAt: Date.now(), lot: null, style: { wall: '#f6dcae', roof: '#8b1a1a', door: '#b3121f', plaque: nm + '家', couplet: [...cpl] } };
   store.set('me', me);
 }
-me.createdAt = me.createdAt || Date.now();
+me.createdAt = me.createdAt || Date.now(); me.lot = cleanLot(me.lot);
 me.couplet = me.couplet || ['迎春接福', '万事如意'];
 me.style = Object.assign({ wall: '#f6dcae', roof: '#8b1a1a', door: '#b3121f', plaque: me.name + '家', couplet: [...me.couplet] }, me.style || {});
 if (!me.style.couplet || me.style.couplet.length < 2) me.style.couplet = [...me.couplet];
 me.room = cleanRoom(me.room); me.furn = (Array.isArray(me.furn) ? me.furn : []).filter(t => Object.hasOwn(FURN, t));
-let friends = store.get('friends', []);
+let friends = [store.get('friends', [])].flat().map(cleanFriend).filter(Boolean);
 let msgs = store.get('msgs', {});
 let inv = store.get('inv', { owned: [], suit: null, off: [] });
 let stats = Object.assign({ bai: 0, hb: 0, msgs: 0, waipo: 0, fuEarned: 0, lion: 0, nian: 0, sentHb: 0, photo: 0, qsDone: 0, houses: [], inside: [], gods: [], dishes: {}, talks: 0, mjPlay: 0, mjWin: 0, fire: 0 }, store.get('stats', {}));
@@ -757,13 +748,14 @@ let onb = store.get('onb', firstTime ? 0 : 99);
 let daily = store.get('daily', null);
 if (!daily || daily.date !== todayStr()) daily = { date: todayStr(), bai: [], qian: 0, lion: 0, chest: false, visitors: [], tree: 0, c: {}, storyDone: false };
 daily.c = daily.c || {};
+for (const v of daily.visitors || []) if (v.fid) v.fid = cleanId(v.fid);
 let checkin = store.get('checkin', { last: '', streak: 0 });
 let claimed = store.get('claimed', []);
 let qState = store.get('qState', {});
 let heat = store.get('heat', { total: 0, today: 0, date: '', ms: [] });
 if (heat.date !== todayStr()) { heat.today = 0; heat.date = todayStr(); }
 let coll = Object.assign({ hb: [], npc: [], qian: [], events: [], bestQian: null, npcCount: {} }, store.get('coll', {}));
-let visitsLog = store.get('visits', []);     // 朋友的拜访卡（谁来过我家）
+let visitsLog = [store.get('visits', [])].flat().map(cleanVisitLog).filter(Boolean);     // 朋友的拜访卡（谁来过我家）
 let myVisits = {};                            // 这次在朋友家做了什么
 let spawnAt = null, pendingPacket = null, pendingVisit = null;
 const saveAll = () => { store.set('me', me); store.set('stats', stats); store.set('daily', daily); store.set('inv', inv); store.set('qState', qState); store.set('heat', heat); store.set('coll', coll); store.set('visits', visitsLog); store.set('friends', friends); };
@@ -798,9 +790,9 @@ function addFriend(f) { const old = friends.find(x => x.id === f.id); friends = 
   const h = location.hash;
   const m = h.match(/home=([\w-]+)/), p = h.match(/hb=([\w-]+)/), v = h.match(/visit=([\w-]+)/);
   try {
-    if (m) { const f = dec(m[1]); if (f && f.id && f.n && f.a && f.id !== me.id) { addFriend(f); spawnAt = f.id; } }
-    if (p) { const pk = dec(p[1]); if (pk && pk.i && pk.a) pendingPacket = pk; }
-    if (v) { const vc = dec(v[1]); if (vc && vc.v && vc.fid && vc.fid !== me.id) { addFriend({ id: vc.fid, n: vc.f, a: vc.a, c: vc.c }); pendingVisit = vc; } }
+    if (m) { const f = cleanFriend(dec(m[1])); if (f && f.id !== me.id) { addFriend(f); spawnAt = f.id; } }
+    if (p) { const pk = cleanLinkPacket(dec(p[1])); if (pk) pendingPacket = pk; }
+    if (v) { const vc = cleanVisit(dec(v[1])); if (vc && vc.fid !== me.id) { addFriend({ id: vc.fid, n: vc.f, a: vc.a, c: vc.c }); pendingVisit = vc; } }
   } catch (e) { setTimeout(() => toast('这个链接好像坏了'), 800); }
   if (m || p || v) history.replaceState(null, '', location.pathname + location.search);
 })();

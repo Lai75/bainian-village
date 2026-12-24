@@ -58,7 +58,7 @@
 1. 把最新代码 `git push` 到你的 GitHub 仓库。
 2. 打开 GitHub 仓库页面 → **Settings** → **Pages** → Source 选 `Deploy from a branch`，Branch 选 `main` / `/ (root)` → 点击 **Save**。
 3. 等 1 分钟后打开生成的 `https://<你的用户名>.github.io/bainian-village/` 链接发给朋友即可！
-   - **原理**：网页检测到没有独立后端时，会自动通过加密公共 WebSocket 实时频道（MQTT over WSS 多节点容灾 + Retain 屋子保留机制）联网，**无需注册任何云服务器就能跨手机、跨电脑实时同屏和保留近期屋子**！
+   - **原理**：网页检测到没有独立后端时，会自动通过公共 WebSocket 实时频道（MQTT over WSS 多节点容灾 + Retain 屋子保留机制）联网，**无需注册任何云服务器就能跨手机、跨电脑实时同屏和保留近期屋子**！
 
 ### 方案 B：Windows 本地启动（无需安装 Node / Python）
 在项目根目录运行：
@@ -81,7 +81,7 @@ powershell -ExecutionPolicy Bypass -File tools\serve.ps1
 
 | 网址参数 | 效果 |
 |---|---|
-| `?room=8888` | 进入指定村号（适合亲友群、同学群建私密拜年村） |
+| `?room=8888` | 进入指定村号（适合亲友群、同学群建自己的拜年村；没有密码，知道村号的人都能进） |
 | `?alt=2` | 在同一浏览器开启独立分身村民存档，方便单机多窗口测试联机 |
 | `?eve=1` | 从除夕 23:40 快进，约 2 分钟完整体验全村守岁与零点跨年烟花 |
 | `?nian=1` | 年兽立即出现在村口，可多玩家合力打年兽 |

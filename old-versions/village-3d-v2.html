@@ -521,7 +521,7 @@ function snapshotYear() { const y = store.get('years', {}); y['2027'] = { fu: me
       const f = dec(m[1]);
       if (f && f.id && f.n && f.a && f.id !== me.id) { friends = friends.filter(x => x.id !== f.id); friends.unshift(f); friends = friends.slice(0, 6); store.set('friends', friends); spawnAt = f.id; }
     }
-    if (p) { const pk = dec(p[1]); if (pk && pk.i && pk.a) pendingPacket = pk; }
+    if (p) { const pk = dec(p[1]); if (pk && pk.i && Number.isFinite(pk.a) && pk.a > 0 && pk.a <= 288) pendingPacket = pk; }
   } catch (e) { setTimeout(() => toast('这个链接好像坏了'), 800); }
   if (m || p) history.replaceState(null, '', location.pathname + location.search);
 })();

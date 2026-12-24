@@ -6,6 +6,9 @@
 //   3. BroadcastChannel 同机多开毫秒级直连同步
 // ============================================================================
 
+import { cleanEvent, cleanHouse, cleanPlayer, MAX_HOUSES } from './clean.js';
+
+const MAX_PLAYERS = 60;
 const BROKERS = [
   'wss://broker.emqx.io:8084/mqtt',
   'wss://broker.hivemq.com:8884/mqtt',
@@ -50,8 +53,8 @@ export class VillageNet {
       if (!raw) return;
       const obj = JSON.parse(raw);
       if (obj && typeof obj === 'object') {
-        for (const [id, h] of Object.entries(obj)) {
-          if (h && h.id) this.houses.set(id, h);
+        for (const raw of Object.values(obj).slice(0, MAX_HOUSES)) {
+          const h = cleanHouse(raw); if (h) this.houses.set(h.id, h);
         }
       }
     } catch (e) {}
@@ -378,10 +381,11 @@ export class VillageNet {
   _routePacket(pkt) {
     const myId = this.me().id;
     if (pkt.kind === 'pos' && pkt.data) {
-      const p = pkt.data;
-      if (!p.id || p.id === myId) return;
+      const p = cleanPlayer(pkt.data);
+      if (!p || p.id === myId) return;
       p.lastSeen = Date.now();
       const isFirst = !this.players.has(p.id);
+      if (isFirst && this.players.size >= MAX_PLAYERS) return;
       this.players.set(p.id, p);
       this.onPlayers(this.getRemotePlayers());
       if (isFirst) this._refreshStatusCount();
@@ -409,8 +413,9 @@ export class VillageNet {
     const now = Date.now();
     let countChanged = false;
     const seen = new Set();
-    for (const p of list) {
-      if (!p || !p.id || p.id === myId) continue;
+    for (const raw of list.slice(0, MAX_PLAYERS)) {
+      const p = cleanPlayer(raw);
+      if (!p || p.id === myId) continue;
       seen.add(p.id);
       if (!this.players.has(p.id)) countChanged = true;
       p.lastSeen = now;
@@ -451,9 +456,11 @@ export class VillageNet {
     });
   }
 
-  _mergeHouse(incoming) {
-    if (!incoming || !incoming.id) return false;
+  _mergeHouse(raw) {
+    const incoming = cleanHouse(raw);
+    if (!incoming) return false;
     const prev = this.houses.get(incoming.id);
+    if (!prev && this.houses.size >= MAX_HOUSES && incoming.id !== this.me().id) return false;
     // Avoid overwriting newer house record with stale snapshot, but merge wishes/packets additively
     if (prev) {
       const mergedWishes = this._mergeById(prev.wishes || [], incoming.wishes || [], 30);
@@ -519,8 +526,9 @@ export class VillageNet {
     return [...map.values()].sort((x, y) => (x.t || 0) - (y.t || 0)).slice(-limit);
   }
 
-  _handleIncomingEvent(ev) {
-    if (!ev || !ev.type) return;
+  _handleIncomingEvent(raw) {
+    const ev = cleanEvent(raw);
+    if (!ev) return;
     if (ev.eid) {
       if (this.seenEvt.has(ev.eid)) return;
       this.seenEvt.add(ev.eid);
