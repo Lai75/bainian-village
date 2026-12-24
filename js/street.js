@@ -95,14 +95,16 @@ export class Street {
   }
   // 庙前的四张大圆桌：现在是给大家看的，位置先留好
   tables() {
-    this.tableAt = [[-6.9, -10.9], [-11.6, -10.6], [-12.6, -15.6], [12.9, -17.2]];
+    this.diners = []; this.tableObj = []; this.tableAt = [[-6.9, -10.9], [-11.6, -10.6], [-12.6, -15.6], [12.9, -17.2]];
     const r = seeded(21);
     this.tableAt.forEach(([x, z], k) => {
-      this.add('roundtable', x, z, k * .4); this.colliders.push({ x, z, hx: 1.45, hz: 1.45 }); this.pools.push([x, z, 3.4]);
-      const n = [6, 5, 6, 5][k], off = k * .4;
-      for (let i = 0; i < 8; i++) { if (i >= n + (k % 2)) continue; const a = (i + (i > 3 ? 1 : 0)) % 8 / 8 * Math.PI * 2 + off; this.person(x + Math.sin(a) * 1.38, z + Math.cos(a) * 1.38, a + Math.PI, { pose: 'sit', y: .04, lines: TALK, s: r() < .2 ? .85 : 1.02 }); }
+      this.tableObj.push(this.add('roundtable', x, z, k * .4)); this.colliders.push({ x, z, hx: 1.45, hz: 1.45 }); this.pools.push([x, z, 3.4]);
+      for (let i = 0; i < 8; i++) { // 每桌五位街坊，留三个空位（镜头前面、对面各一个，不挡视线）；坐满了街坊会让位
+        if ([[0, 1, 5], [0, 1, 5], [0, 4, 7], [1, 4, 5]][k].includes(i)) continue;
+        const a = i / 8 * Math.PI * 2 + k * .4, p = this.person(x + Math.sin(a) * 1.38, z + Math.cos(a) * 1.38, a + Math.PI, { pose: 'sit', wave: true, y: .04, lines: TALK, s: r() < .2 ? .85 : 1.02 }); p.dine = true; this.diners.push({ t: k, i, p });
+      }
     });
-    for (const [x, z, a] of [[-4.6, -8.3, .4], [-5.4, -8.0, -.6]]) this.person(x, z, a, { s: .74, kid: true, pose: 'spark', lines: ['仙女棒！好漂亮！', '看我画圈圈！', '哇！！'] });
+    for (const [x, z, a] of [[-3.7, -13.7, .4], [-2.8, -14.2, -.6]]) this.person(x, z, a, { s: .74, kid: true, pose: 'spark', lines: ['仙女棒！好漂亮！', '看我画圈圈！', '哇！！'] });
     for (const [x, z, a] of [[10.2, -20.9, -.9], [11.1, -21.6, -1.6], [-3.6, -20.0, 2.6]]) this.person(x, z, a, { lines: ['保佑一家平安。', '今年香火好旺！', '求了一支上上签！'] });
   }
   setTaken(lot, on = true) { on ? this.taken.add(lot) : this.taken.delete(lot); if (this.maxZ) this.fill(); }
@@ -171,8 +173,8 @@ export class Street {
     const n = Math.round(this.maxZ * 16) + 900, q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), po = new THREE.Vector3();
     const paper = new THREE.InstancedMesh(new THREE.PlaneGeometry(.13, .06).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), n); paper.frustumCulled = false; paper.receiveShadow = true;
     for (let i = 0; i < n; i++) { let x, z; if (i < 900) { const a = r() * 6.283, d = Math.sqrt(r()) * 12; x = Math.sin(a) * d; z = -17 + Math.cos(a) * d * .75; } else { const side = r() < .5 ? -1 : 1; x = side * (4.9 - r() * r() * 4.9); z = r() * (this.maxZ + 8) - 8; } e.set((r() - .5) * .7, r() * 6.28, (r() - .5) * .7); q.setFromEuler(e); const s = .6 + r() * .9; M.compose(po.set(x, .03 + r() * .02, z), q, sc.set(s, s, s)); paper.setMatrixAt(i, M); paper.setColorAt(i, C.set(['#e0182f', '#c8102e', '#ff4a4a', '#f2b42a'][r() * 3.3 | 0])); } this.dyn.add(paper);
-    // 屋后的椰树
-    const T = []; for (let z = -34; z < this.maxZ + 14; z += 6.5) for (const s of [-1, 1]) T.push([s * (15.5 + r() * 4), z + r() * 3, .85 + r() * .4, r() * 6.28]); for (let x = -9; x <= 9; x += 6) T.push([x, this.maxZ + 7 + r() * 3, 1, r() * 6.28], [x * 1.4, -41 - r() * 3, 1.15, r() * 6.28]);
+    // 屋后的椰树（广场两边不种，留出看烟花的天空）
+    const T = []; for (let z = -34; z < this.maxZ + 14; z += 6.5) for (const s of [-1, 1]) if (z > -5 || z < -33) T.push([s * (15.5 + r() * 4), z + r() * 3, .85 + r() * .4, r() * 6.28]); for (let x = -9; x <= 9; x += 6) T.push([x, this.maxZ + 7 + r() * 3, 1, r() * 6.28], [x * 1.4, -41 - r() * 3, 1.15, r() * 6.28]);
     for (const m of model('palm').children) { const o = new THREE.InstancedMesh(m.geometry, m.material, T.length); o.userData.shared = true; o.frustumCulled = false; m.updateMatrix(); T.forEach(([x, z, s, a], i) => o.setMatrixAt(i, M.makeRotationY(a).scale(sc.set(s, s, s)).setPosition(x, 0, z).multiply(m.matrix))); this.dyn.add(o); }
   }
   // 站着、坐着的人各只画一两次，轻轻摇动；靠近了会说话
@@ -182,10 +184,12 @@ export class Street {
       if (!on) { if (p.bub) p.bub.el.style.visibility = 'hidden'; continue; }
       const d = Math.hypot(player.x - p.x, player.z - p.z); if (d > FAR) { p.g.visible = false; if (p.bub) p.bub.el.style.visibility = 'hidden'; continue; } p.g.visible = true;
       p.g.position.y = p.y + Math.abs(Math.sin(T * 1.7 + p.ph)) * .02; p.g.rotation.z = Math.sin(T * 1.3 + p.ph) * .025; p.g.rotation.y = p.ry + Math.sin(T * .6 + p.ph) * .16;
-      if (p.arm) p.arm.rotation.z = p.waving > 0 ? -2.5 + Math.sin(T * 12) * .35 : -.25; p.waving = (p.waving || 0) - dt;
+      if (p.away) p.g.visible = false; // 有真人坐这里：街坊让位
+      if (p.dine) { p.toss = (p.toss || 0) - dt; const c = (T * .13 + p.ph) % 1; p.arm.rotation.set(p.toss > 0 ? (p.lift ? -2.2 + Math.sin(T * 15 + p.ph) * .5 : -1.9) : c < .16 ? -1.15 - Math.sin(c / .16 * Math.PI) * 1.05 : -1.15, 0, -.12); }
+      else if (p.arm) p.arm.rotation.z = p.waving > 0 ? -2.5 + Math.sin(T * 12) * .35 : -.25; p.waving = (p.waving || 0) - dt;
       if (p.kid && d < 22 && (p.sp = (p.sp || 0) - dt) < 0) { p.sp = .16; const a = T * 3 + p.ph; this.burst(new THREE.Vector3(p.x + Math.sin(p.ry) * .55 + Math.cos(a) * .2, 1.0 + Math.sin(a) * .22, p.z + Math.cos(p.ry) * .55), ['#fff3c4', '#ffd36b'], 9, 1.3, .16, .45, -1); }
-      if (p.lines && d < (p.r || 6)) { p.next -= dt; if (p.next < 0) { p.next = 9 + Math.random() * 14; this.say(p, p.lines[Math.random() * p.lines.length | 0]); this.onCall && p.arm && this.onCall(d); } }
-      if (p.bub) { if (performance.now() > p.bub.until) p.bub.el.hidden = true; else place(p.bub.el, p.g.position, p.kid ? 1.75 : 2.3); }
+      if (p.lines && !p.away && d < (p.r || 6) && !(this.quiet && this.quiet(p))) { p.next -= dt; if (p.next < 0) { p.next = 9 + Math.random() * 14; this.say(p, p.lines[Math.random() * p.lines.length | 0]); this.onCall && p.arm && !p.dine && this.onCall(d); } }
+      if (p.bub) { if (p.away || performance.now() > p.bub.until) p.bub.el.hidden = true; else place(p.bub.el, p.g.position, p.kid ? 1.75 : 2.3); }
     }
   }
   say(p, text, ms = 2800) { p.bub = p.bub || { el: this.makeBub() }; p.bub.el.textContent = text; p.bub.el.hidden = false; p.bub.until = performance.now() + ms; if (p.arm) p.waving = 1.6; }

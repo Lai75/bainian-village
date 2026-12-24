@@ -100,12 +100,18 @@ export function buildChibi(a, suit, lite) { // lite：用省面版零件
   for (const [n, skip] of [[P.legL], [P.legR], [P.armL], [P.armR], [P.head], [P.inc], [P.upper, [P.armL, P.armR, P.head, P.inc]]]) geos.push(...weld(n, skip));
   return { rig, P, dispose: () => geos.forEach(g => g.dispose()) };
 }
+// 一双筷子，握在右手
+export function chopsticks() {
+  const g = new THREE.Group();
+  for (const s of [-1, 1]) { const geo = new THREE.BoxGeometry(.016, .4, .016); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3)); const m = new THREE.Mesh(geo, vcMat('#8a3a1c', false)); m.position.set(s * .016, -.52, -.03); m.rotation.set(.18, 0, s * .03); g.add(m); }
+  return g;
+}
 // 街上的配角：整个人只画一次（wave = 右手另外动）
 export function staticChibi(a, { pose = '', wave = false } = {}) {
   const { rig, P } = assemble(a, null, 'lo/'); P.inc.parent.remove(P.inc);
   P.armL.rotation.set(0, 0, .25); P.armR.rotation.set(0, 0, -.25);
   if (pose === 'sit') { P.legL.rotation.x = P.legR.rotation.x = -1.4; const k = Math.random(); P.armL.rotation.set(-.9 - k * .5, 0, .12); P.armR.rotation.set(-1.4 + k * .6, 0, -.12); P.head.rotation.set(.06, (k - .5) * .7, 0); }
   if (pose === 'spark') P.armR.rotation.set(-1.5, 0, -.1);
-  let arm = null; if (wave) { P.armR.updateWorldMatrix(true, false); arm = new THREE.Group(); arm.position.setFromMatrixPosition(P.armR.matrixWorld); P.armR.parent.remove(P.armR); P.armR.position.set(0, 0, 0); P.armR.rotation.set(0, 0, 0); arm.add(P.armR); weld(arm); arm.rotation.z = -.25; }
+  let arm = null; if (wave) { P.armR.updateWorldMatrix(true, false); arm = new THREE.Group(); arm.position.setFromMatrixPosition(P.armR.matrixWorld); P.armR.parent.remove(P.armR); P.armR.position.set(0, 0, 0); P.armR.rotation.set(0, 0, 0); arm.add(P.armR); if (pose === 'sit') arm.add(chopsticks()); weld(arm); arm.rotation.z = -.25; }
   weld(rig); if (arm) rig.add(arm); return { g: rig, arm };
 }
